@@ -3,79 +3,347 @@
 <head>
 <meta charset="utf-8">
 <title>画像に文字を入れる</title>
-<meta name="claude:search" content="画像をアップロードしてGoogleフォントの文字を載せる画像編集ツール。太さ、大きさ、位置、色、縁取り、影、背景帯などを調整し、PNGで保存できる。テキスト入れ、文字入れ、サムネイル作成。">
+<meta name="claude:search" content="画像をアップロードして太さ、大きさ、位置、色、縁取り、影、背景帯などを調整し、PNGで保存できるサイト。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@100;400;700;800&display=swap">
 <style>
-:root{--bg:#e9e8e4;--panel:#fbfbf9;--text:#222;--sub:#6b6a66;--line:#c9c7c1;--accent:#222;accent-color:#555}
-@media (prefers-color-scheme:dark){:root{--bg:#161616;--panel:#222;--text:#FFF;--sub:#9d9c97;--line:#444;--accent:#e6e5e1;accent-color:#aaa}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:13px/1.6 "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
-button,input,select,textarea{  font-family: "LINE Seed JP", sans-serif;
-  font-weight: 400;
-  font-style: normal;color:inherit}
-button,select,textarea,input[type=text]{background:var(--panel);border:1px solid var(--line);border-radius:2px;padding:8px 10px}
-button,.file{cursor:pointer}
-.primary,.file{background:var(--accent);border:1px solid var(--accent);color:var(--panel);border-radius:2px;padding:8px 12px;  font-family: "LINE Seed JP", sans-serif;
+/* ===== 全体の色と基本設定 ===== */
+:root {
+  --bg: #e9e8e4;
+  --panel: #fbfbf9;
+  --text: #222;
+  --sub: #6b6a66;
+  --field: #FFF;
+  --accent: #222;
+  accent-color: #555;
+}
+
+@media (prefers-color-scheme:dark) {
+  :root {
+    --bg: #161616;
+    --panel: #222;
+    --text: #e6e5e1;
+    --sub: #9d9c97;
+    --field: #333;
+    --accent: #e6e5e1;
+    accent-color: #aaa;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.6 "LINE Seed JP","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+select,
+textarea,
+input[type=text] {
+  background: var(--field);
+  border: 0;
+  border-radius: 2px;
+  padding: 6px 10px;
+}
+
+button,
+.file {
+  cursor: pointer;
+}
+
+.primary,
+.file {
+  background: var(--accent);
+  border: 0;
+  color: var(--panel);
+  border-radius: 2px;
+  padding: 6px 12px;
+}
+
+@media (prefers-reduced-motion:reduce) {
+  * {
+    animation: none!important;
+    transition: none!important;
+  }
+}
+
+
+/* ===== ヘッダー ===== */
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 16px;
+  background: var(--panel);
+}
+
+h1 {
+  font-size: 17px;
+  margin: 0 auto 0 0;
+  line-height: 0;
+}
+
+h1 img {
+  max-width: 44vw;
+  height: auto;
+ margin-top: 5px;
+}
+
+.file input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.file:focus-within {
+  outline: 2px solid var(--text);
+}
+
+
+/* ===== プレビュー ===== */
+main {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 340px;
+  height: calc(100vh - 57px);
+}
+
+#stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  min-height: 0;
+}
+
+#stage.over {
+  outline: 3px dashed var(--accent);
+  outline-offset: -8px;
+}
+
+#view {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+
+#cv {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+#nav {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  background: #000b;
+  color: #fff;
+  padding: 6px;
+  border-radius: 2px;
+  font-size: 12px;
+}
+
+#nav[hidden] {
+  display: none;
+}
+
+#mini {
+  display: block;
+  width: 120px;
+  margin-bottom: 4px;
+}
+
+#nav div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+#nav button {
+  background: #fff;
+  color: #222;
+  padding: 0 6px;
+  font-size: 11px;
+}
+
+@media (max-width:760px) {
+  #mini {
+    width: 80px!important;
+  }
+}
+
+#hint {
+  color: var(--sub);
+  font-size: 12px;
+  margin: 8px 0 0;
+}
+
+@media (max-width:760px) {
+  main {
+    display: block;
+    height: auto;
+  }
+  #stage {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--bg);
+    height: 45vh;
+    padding: 8px;
+  }
+}
+
+
+/* ===== 操作パネル ===== */
+aside {
+  background: var(--panel);
+  overflow-y: auto;
+  padding: 12px 16px;
+}
+
+fieldset {
+  border: 0;
+  margin: 20px 0 0;
+  padding: 0;
+  min-width: 0;
+}
+
+legend {
   font-weight: 700;
-  font-style: normal;}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  padding: 0;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+}
+
+.row>span:first-child {
+  width: 76px;
+  flex: none;
+  color: var(--sub);
+}
+
+.row input[type=range],
+.row select {
+  flex: 1;
+  min-width: 0;
+}
+
+.row input[type=number] {
+  width: 68px;
+  flex: none;
+  padding: 3px 6px;
+  background: var(--field);
+  border: 0;
+  border-radius: 2px;
+  text-align: right;
+}
+
+textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+input[type=color] {
+  width: 44px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+#add {
+  background: #1f5fd0;
+  color: #fff;
+}
+
+.note {
+  color: var(--sub);
+  font-size: 11px;
+  margin: 4px 0;
+}
+
+#layers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+#layers button {
+  max-width: 140px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#layers button[aria-pressed=true] {
+  background: var(--accent);
+  color: var(--panel);
+}
+
+
+/* ===== 保存用ダイアログ ===== */
+dialog {
+  max-width: 92vw;
+  background: var(--panel);
+  color: var(--text);
+  border: 0;
+  border-radius: 3px;
+}
+
+dialog img {
+  display: block;
+  max-width: 100%;
+  max-height: 65vh;
+  margin-bottom: 10px;
+}
 </style>
 </head>
 <body>
-<style>
-header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
-h1{font-size:15px;margin:0 auto 0 0;line-height:0; font-family: "LINE Seed JP", sans-serif;
-  font-weight: 400;
-  font-style: normal;}
-h1 img{max-width:44vw;height:auto; margin-top: 7px; }
-.file input{position:absolute;opacity:0;width:1px;height:1px}
-.file:focus-within{outline:2px solid var(--text)}
-</style>
 <header>
-  <h1><!-- ロゴ -->
-  <img src="logo.png" alt="画像に文字を入れる" width="230" height="102"></h1>
+  <h1>
+  <img src="logo.png" width="230" height="90"></h1>
   <label class="file">画像を選ぶ<input type="file" id="file" accept="image/*"></label>
   <button id="save" class="primary">PNGで保存</button>
 </header>
 
-<style>
-main{display:grid;grid-template-columns:minmax(0,1fr) 340px;height:calc(100vh - 57px)}
-#stage{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;min-height:0;  font-family: "LINE Seed JP", sans-serif;
-  font-weight: 400;
-  font-style: normal;}
-#stage.over{outline:3px dashed var(--accent);outline-offset:-8px}
-canvas{max-width:100%;max-height:calc(100% - 28px);min-height:0;touch-action:none;border:1px solid var(--line)}
-#hint{color:var(--sub);font-size:12px;margin:8px 0 0}
-@media (max-width:760px){main{display:block;height:auto}#stage{position:sticky;top:0;z-index:2;background:var(--bg);height:45vh;padding:8px}}
-</style>
 <main>
 <section id="stage">
-  <canvas id="cv" width="1200" height="800" aria-label="編集中の画像"></canvas>
-  <p id="hint">文字はドラッグで移動できます。画像はここへのドロップでも読み込めます。</p>
+  <div id="view">
+    <canvas id="cv" width="1200" height="800" aria-label="編集中の画像"></canvas>
+    <div id="nav" hidden><canvas id="mini" aria-label="拡大している場所"></canvas><div><span id="zoom"></span><button id="fit">全体表示</button></div></div>
+  </div>
+  <p id="hint">文字はドラッグで移動可能 ピンチで拡大縮小（パソコンはCtrl+ホイール）</p>
 </section>
 
-<style>
-aside{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:12px 16px}
-fieldset{border:0;border-top:1px solid var(--line);margin:12px 0 0;padding:10px 0 0;min-width:0}
-legend{  font-family: "LINE Seed JP", sans-serif;
-  font-weight: 700;
-  font-style: normal;
-  font-size: 15px}
-.row{display:flex;gap:8px;align-items:center;margin:8px 0;  font-family: "LINE Seed JP", sans-serif;
-  font-weight: 400;
-  font-style: normal;}
-.row>span:first-child{width:76px;flex:none;color:var(--sub)}
-.row input[type=range],.row select{flex:1.2;min-width:0}
-.row input[type=number]{width:78px;flex:none;padding:3px 6px;background:var(--panel);border:1px solid var(--line);border-radius:2px;text-align:right}
-textarea{width:100%;resize:vertical}
-input[type=color]{width:44px;height:30px;padding:0;border:1px solid var(--line);background:none}
-#layers{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-#layers button{max-width:140px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#layers button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-</style>
 <aside>
   <div id="layers"></div>
   <div class="row"><button id="add">文字を追加</button><button id="dup">複製</button><button id="del">削除</button><button id="reset">リセット</button></div>
@@ -91,18 +359,21 @@ input[type=color]{width:44px;height:30px;padding:0;border:1px solid var(--line);
 
   <fieldset><legend>位置・大きさ</legend>
     <label class="row"><span>大きさ</span><input type="range" id="size" min="8" max="400"></label>
-    <label class="row"><span>横位置 %</span><input type="range" id="x" min="0" max="100" step="0.5"></label>
-    <label class="row"><span>縦位置 %</span><input type="range" id="y" min="0" max="100" step="0.5"></label>
+    <label class="row"><span>横位置</span><input type="range" id="x" min="0" max="100" step="0.5"></label>
+    <label class="row"><span>縦位置</span><input type="range" id="y" min="0" max="100" step="0.5"></label>
     <label class="row"><span>回転</span><input type="range" id="rot" min="-180" max="180"></label>
+    <label class="row"><span>横幅</span><input type="range" id="sx" min="20" max="300"></label>
+    <label class="row"><span>縦幅</span><input type="range" id="sy" min="20" max="300"></label>
     <label class="row"><span>字間</span><input type="range" id="spacing" min="-20" max="100"></label>
     <label class="row"><span>行間</span><input type="range" id="leading" min="0.8" max="2.5" step="0.05"></label>
     <label class="row"><span>縦書き</span><input type="checkbox" id="vertical"></label>
-    <label class="row"><span>揃え</span><select id="align"><option value="left">左</option><option value="center">中央</option><option value="right">右</option></select></label>
+    <label class="row"><span>文字揃え</span><select id="align"><option value="left">左</option><option value="center">中央</option><option value="right">右</option></select></label>
   </fieldset>
 
   <fieldset><legend>色</legend>
     <label class="row"><span>文字色</span><input type="color" id="color"></label>
-    <label class="row"><span>グラデ</span><input type="checkbox" id="grad"><input type="color" id="color2" aria-label="グラデーションの下の色"></label>
+    <label class="row"><span>グラデ</span><input type="checkbox" id="grad"><input type="color" id="color2" aria-label="グラデーションの終わりの色"></label>
+    <label class="row"><span>グラデ角度</span><input type="range" id="gradAngle" min="0" max="360"></label>
     <label class="row"><span>不透明度</span><input type="range" id="alpha" min="0" max="100"></label>
   </fieldset>
 
@@ -111,7 +382,8 @@ input[type=color]{width:44px;height:30px;padding:0;border:1px solid var(--line);
     <label class="row"><span>縁の色</span><input type="color" id="strokeColor"></label>
     <label class="row"><span>影</span><input type="checkbox" id="shadow"><input type="color" id="shadowColor" aria-label="影の色"></label>
     <label class="row"><span>影ぼかし</span><input type="range" id="blur" min="0" max="80"></label>
-    <label class="row"><span>影のずれ</span><input type="range" id="offset" min="-50" max="50"></label>
+    <label class="row"><span>影の距離</span><input type="range" id="offset" min="0" max="100"></label>
+    <label class="row"><span>影の角度</span><input type="range" id="shadowAngle" min="0" max="360"></label>
     <label class="row"><span>背景帯</span><input type="checkbox" id="box"><input type="color" id="boxColor" aria-label="背景帯の色"></label>
     <label class="row"><span>帯の濃さ</span><input type="range" id="boxAlpha" min="0" max="100"></label>
     <label class="row"><span>帯の余白</span><input type="range" id="pad" min="0" max="100"></label>
@@ -123,12 +395,6 @@ input[type=color]{width:44px;height:30px;padding:0;border:1px solid var(--line);
 </aside>
 </main>
 
-<style>
-dialog{max-width:92vw;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:3px;font-family: "LINE Seed JP", sans-serif;
-  font-weight: 400;
-  font-style: normal;}
-dialog img{display:block;max-width:100%;max-height:65vh;margin-bottom:10px}
-</style>
 <dialog id="dlg"><p>画像を右クリック（スマホは長押し）して保存してください。</p><img id="result" alt="完成した画像"><button id="close">閉じる</button></dialog>
 
 <script>
@@ -136,6 +402,7 @@ const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
 const ALL = [100,200,300,400,500,600,700,800,900];
 const FONTS = {
+  'LINE Seed JP':[100,400,700,800],
   'Noto Sans JP':ALL, 'Noto Serif JP':ALL.slice(1), 'M PLUS Rounded 1c':[100,300,400,500,700,800,900],
   'Zen Maru Gothic':[300,400,500,700,900], 'Shippori Mincho':[400,500,600,700,800], 'Kaisei Decol':[400,500,700],
   'Klee One':[400,600], 'Yusei Magic':[400], 'Hachi Maru Pop':[400], 'DotGothic16':[400], 'Reggae One':[400],
@@ -144,10 +411,11 @@ const FONTS = {
   'Pacifico':[400], 'Dancing Script':[400,500,600,700], 'Lobster':[400]
 };
 const WNAMES = {100:'Thin',200:'ExtraLight',300:'Light',400:'Regular',500:'Medium',600:'SemiBold',700:'Bold',800:'ExtraBold',900:'Black'};
-const KEYS = ['vertical','text','font','weight','italic','size','x','y','rot','spacing','leading','align','color','grad','color2','alpha','stroke','strokeColor','shadow','shadowColor','blur','offset','box','boxColor','boxAlpha','pad','radius','underline','strike'];
-const base = {vertical:false,text:'ここに文字',font:'Noto Sans JP',weight:700,italic:false,size:96,x:50,y:50,rot:0,spacing:0,leading:1.3,align:'center',color:'#ffffff',grad:false,color2:'#ffd43b',alpha:100,stroke:6,strokeColor:'#1f2430',shadow:false,shadowColor:'#000000',blur:12,offset:6,box:false,boxColor:'#000000',boxAlpha:50,pad:24,radius:12,underline:false,strike:false};
+const KEYS = ['sx','sy','gradAngle','shadowAngle','vertical','text','font','weight','italic','size','x','y','rot','spacing','leading','align','color','grad','color2','alpha','stroke','strokeColor','shadow','shadowColor','blur','offset','box','boxColor','boxAlpha','pad','radius','underline','strike'];
+const base = {sx:100,sy:100,gradAngle:90,shadowAngle:45,vertical:false,text:'ここに文字',font:'LINE Seed JP',weight:700,italic:false,size:96,x:50,y:50,rot:0,spacing:0,leading:1.3,align:'center',color:'#ffffff',grad:false,color2:'#ffd43b',alpha:100,stroke:6,strokeColor:'#1f2430',shadow:false,shadowColor:'#000000',blur:12,offset:8,box:false,boxColor:'#000000',boxAlpha:50,pad:24,radius:12,underline:false,strike:false};
 let layers = [{...base}], sel = 0, img = null;
-let drag = null, hover = false;
+let drag = null, hover = false, z = 1, tx = 0, ty = 0;
+const view = $('view'), stage = $('stage');
 const cur = () => layers[sel];
 
 // 大きさ系の値は「長辺1200px」を基準にして、画像の解像度に合わせて拡大する
@@ -263,14 +531,18 @@ function drawLayer(c, t){
   const native = 'letterSpacing' in c;
   if (native) c.letterSpacing = sp + 'px';
   const {W, H, texts, rects} = (t.vertical ? layoutVertical : layoutHorizontal)(c, t, px, sp);
-  t._w = W + (t.box ? t.pad*u*2 : 0); t._h = H + (t.box ? t.pad*u*2 : 0);
+  const sx = t.sx/100, sy = t.sy/100;
+  const bw = W + (t.box ? t.pad*u*2 : 0), bh = H + (t.box ? t.pad*u*2 : 0);
+  t._w = bw*sx; t._h = bh*sy;   // 画面上の大きさ(当たり判定と選択枠に使う)
   c.translate(cv.width*t.x/100, cv.height*t.y/100);
   c.rotate(t.rot*Math.PI/180);
+  c.scale(sx, sy);
   c.globalAlpha = t.alpha/100;
 
   const shadowOn = () => {
     c.shadowColor = rgba(t.shadowColor, .75); c.shadowBlur = t.blur*u;
-    c.shadowOffsetX = c.shadowOffsetY = t.offset*u;
+    const a = t.shadowAngle*Math.PI/180;
+    c.shadowOffsetX = Math.cos(a)*t.offset*u; c.shadowOffsetY = Math.sin(a)*t.offset*u;
   };
   const shadowOff = () => { c.shadowColor = 'transparent'; c.shadowBlur = c.shadowOffsetX = c.shadowOffsetY = 0; };
 
@@ -278,15 +550,17 @@ function drawLayer(c, t){
     if (t.shadow) shadowOn();
     c.fillStyle = rgba(t.boxColor, t.boxAlpha/100);
     c.beginPath();
-    const r = Math.min(t.radius*u, t._w/2, t._h/2);
-    c.roundRect ? c.roundRect(-t._w/2, -t._h/2, t._w, t._h, r) : c.rect(-t._w/2, -t._h/2, t._w, t._h);
+    const r = Math.min(t.radius*u, bw/2, bh/2);
+    c.roundRect ? c.roundRect(-bw/2, -bh/2, bw, bh, r) : c.rect(-bw/2, -bh/2, bw, bh);
     c.fill();
     shadowOff();
   }
 
   let fill = t.color;
   if (t.grad){
-    fill = c.createLinearGradient(0, -H/2, 0, H/2);
+    const a = t.gradAngle*Math.PI/180, dx = Math.cos(a), dy = Math.sin(a);
+    const half = Math.abs(dx)*W/2 + Math.abs(dy)*H/2;
+    fill = c.createLinearGradient(-dx*half, -dy*half, dx*half, dy*half);
     fill.addColorStop(0, t.color); fill.addColorStop(1, t.color2);
   }
 
@@ -323,6 +597,7 @@ function draw(showSel = true){
     ctx.strokeRect(-t._w/2, -t._h/2, t._w, t._h);
     ctx.restore();
   }
+  drawMini();
 }
 
 function fillWeights(){
@@ -401,10 +676,9 @@ async function loadImage(file){
   finally { URL.revokeObjectURL(url); }
   const k = Math.min(1, 4096/Math.max(i.naturalWidth, i.naturalHeight));
   cv.width = Math.round(i.naturalWidth*k); cv.height = Math.round(i.naturalHeight*k);
-  img = i; draw();
+  img = i; resetZoom(); draw();
 }
 $('file').onchange = e => loadImage(e.target.files[0]);
-const stage = $('stage');
 stage.ondragover = e => { e.preventDefault(); stage.classList.add('over'); };
 stage.ondragleave = () => stage.classList.remove('over');
 stage.ondrop = e => { e.preventDefault(); stage.classList.remove('over'); loadImage(e.dataTransfer.files[0]); };
@@ -423,38 +697,133 @@ function hit(px, py){
   return null;
 }
 function setHover(found){
-  cv.style.cursor = found ? 'move' : 'default';
+  view.style.cursor = found ? 'move' : z > 1 ? 'grab' : 'default';
   const on = found?.i === sel;
   if (on !== hover){ hover = on; draw(); }
 }
-cv.onpointerdown = e => {
-  const found = hit(...point(e));
-  if (!found) return;
-  sel = found.i; drag = [found.dx, found.dy]; cv.setPointerCapture(e.pointerId); syncUI(); draw();
+
+// 拡大縮小: z は全体表示を1とした倍率、tx,ty は中心からのずれ
+function applyZoom(){
+  const mx = Math.max(0, (cv.offsetWidth*z - view.clientWidth)/2);
+  const my = Math.max(0, (cv.offsetHeight*z - view.clientHeight)/2);
+  tx = Math.min(mx, Math.max(-mx, tx)); ty = Math.min(my, Math.max(-my, ty));
+  cv.style.transform = `translate(${tx}px,${ty}px) scale(${z})`;
+  $('nav').hidden = z <= 1;
+  $('zoom').textContent = Math.round(z*100) + '%';
+  drawMini();
+}
+// anchor の位置にある点が to に来るように倍率を変える
+function zoomTo(nz, anchor, to = anchor, fromZ = z, fx = tx, fy = ty){
+  z = Math.min(8, Math.max(1, nz));
+  if (z < 1.01) z = 1;
+  tx = to[0] - (anchor[0]-fx)*z/fromZ; ty = to[1] - (anchor[1]-fy)*z/fromZ;
+  applyZoom();
+}
+function fromCenter(x, y){
+  const r = view.getBoundingClientRect();
+  return [x - r.left - r.width/2, y - r.top - r.height/2];
+}
+function drawMini(){
+  if (z <= 1) return;
+  const m = $('mini'), k = Math.min(240/cv.width, 180/cv.height);
+  m.width = Math.round(cv.width*k); m.height = Math.round(cv.height*k);
+  m.style.width = m.width/2 + 'px';
+  const c = m.getContext('2d');
+  c.drawImage(cv, 0, 0, m.width, m.height);
+  const w = cv.offsetWidth*z, h = cv.offsetHeight*z;
+  const left = Math.max(0, (-view.clientWidth/2 - tx)/w + .5), right = Math.min(1, (view.clientWidth/2 - tx)/w + .5);
+  const top = Math.max(0, (-view.clientHeight/2 - ty)/h + .5), bottom = Math.min(1, (view.clientHeight/2 - ty)/h + .5);
+  const box = [left*m.width, top*m.height, (right-left)*m.width, (bottom-top)*m.height];
+  c.lineWidth = 5; c.strokeStyle = '#000'; c.strokeRect(...box);
+  c.lineWidth = 2; c.strokeStyle = '#ffd400'; c.strokeRect(...box);
+}
+const resetZoom = () => { z = 1; tx = ty = 0; applyZoom(); };
+$('fit').onclick = resetZoom;
+new ResizeObserver(applyZoom).observe(view);
+
+const pointers = new Map();
+let pinch = null, pan = null, before = null;
+const pair = () => {
+  const [a, b] = [...pointers.values()];
+  return {d: Math.hypot(a[0]-b[0], a[1]-b[1]) || 1, mid: fromCenter((a[0]+b[0])/2, (a[1]+b[1])/2)};
 };
-cv.onpointermove = e => {
-  const [px, py] = point(e);
-  if (!drag) return setHover(hit(px, py));
-  const t = cur();
+view.onpointerdown = e => {
+  if (e.target.closest('#nav')) return;
+  pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  view.setPointerCapture(e.pointerId);
+  if (pointers.size === 2){
+    // 1本目の指で文字が動いていたら元に戻して、拡大縮小に切り替える
+    if (drag && before){ Object.assign(cur(), before); syncUI(); }
+    drag = pan = null;
+    pinch = {...pair(), z, tx, ty};
+    draw(); return;
+  }
+  if (pointers.size > 2) return;
+  const found = hit(...point(e));
+  if (found){
+    sel = found.i; drag = [found.dx, found.dy]; before = {x: cur().x, y: cur().y}; syncUI(); draw();
+  } else if (z > 1) pan = [e.clientX - tx, e.clientY - ty];
+};
+view.onpointermove = e => {
+  if (!pointers.has(e.pointerId)) return setHover(hit(...point(e)));
+  pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pinch){
+    if (pointers.size < 2) return;
+    const now = pair();
+    return zoomTo(pinch.z*now.d/pinch.d, pinch.mid, now.mid, pinch.z, pinch.tx, pinch.ty);
+  }
+  if (pan){ tx = e.clientX - pan[0]; ty = e.clientY - pan[1]; return applyZoom(); }
+  if (!drag) return;
+  const [px, py] = point(e), t = cur();
   const clamp = v => Math.round(Math.min(100, Math.max(0, v))*2)/2;
   t.x = clamp((px-drag[0])/cv.width*100); t.y = clamp((py-drag[1])/cv.height*100);
   for (const k of ['x','y']){ $(k).value = t[k]; showValue($(k)); }
   draw();
 };
-cv.onpointerup = cv.onpointercancel = e => {
-  drag = null;
-  // タッチ操作は指を離したら薄く戻す
+view.onpointerup = view.onpointercancel = e => {
+  if (!pointers.delete(e.pointerId)) return;
+  if (!pointers.size) pinch = null;
+  drag = pan = null;
   hover = e.type === 'pointerup' && e.pointerType === 'mouse' && hit(...point(e))?.i === sel;
   draw();
 };
-cv.onpointerleave = () => { if (!drag) setHover(null); };
+view.onpointerleave = () => { if (!drag) setHover(null); };
+
+// パソコンのトラックパッドのピンチ(Chrome等は Ctrl+ホイールとして届く)
+view.addEventListener('wheel', e => {
+  if (e.ctrlKey){
+    e.preventDefault();
+    zoomTo(z*Math.exp(-Math.max(-50, Math.min(50, e.deltaY))*.01), fromCenter(e.clientX, e.clientY));
+  } else if (z > 1){
+    e.preventDefault(); tx -= e.deltaX; ty -= e.deltaY; applyZoom();
+  }
+}, {passive:false});
+// Mac の Safari
+let gz = 1;
+view.addEventListener('gesturestart', e => { e.preventDefault(); gz = z; });
+view.addEventListener('gesturechange', e => { e.preventDefault(); if (!pointers.size) zoomTo(gz*e.scale, fromCenter(e.clientX, e.clientY)); });
 
 const downloads = window.claude?.use ? window.claude.use('downloads') : null;
 $('save').onclick = async () => {
+  // 対応ブラウザでは先に「名前を付けて保存」を開く(クリック直後でないと開けない)
+  let handle = null;
+  if (window.showSaveFilePicker){
+    try {
+      handle = await window.showSaveFilePicker({suggestedName:'moji.png', types:[{description:'PNG画像', accept:{'image/png':['.png']}}]});
+    } catch (e) { if (e.name === 'AbortError') return; }
+  }
   await refresh();
   draw(false);
   const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
   draw();
+  if (handle){
+    try {
+      const out = await handle.createWritable();
+      await out.write(blob); await out.close();
+      $('hint').textContent = handle.name + ' を保存しました。';
+    } catch (e) { $('hint').textContent = '保存できませんでした。もう一度お試しください。'; }
+    return;
+  }
   const api = downloads && await downloads;
   if (api){
     try { await api.save({filename:'moji.png', data:blob}); return; }
