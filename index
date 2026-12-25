@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>画像に文字を入れる</title>
+<meta name="claude:search" content="画像をアップロードしてGoogleフォントの文字を載せる画像編集ツール。太さ、大きさ、位置、色、縁取り、影、背景帯などを調整し、PNGで保存できる。テキスト入れ、文字入れ、サムネイル作成。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9e8e4;--panel:#fbfbf9;--text:#222;--sub:#6b6a66;--line:#c9c7c1;--accent:#222;accent-color:#555}
+@media (prefers-color-scheme:dark){:root{--bg:#161616;--panel:#222;--text:#FFF;--sub:#9d9c97;--line:#444;--accent:#e6e5e1;accent-color:#aaa}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.6 "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+button,input,select,textarea{  font-family: "LINE Seed JP", sans-serif;
+  font-weight: 400;
+  font-style: normal;color:inherit}
+button,select,textarea,input[type=text]{background:var(--panel);border:1px solid var(--line);border-radius:2px;padding:8px 10px}
+button,.file{cursor:pointer}
+.primary,.file{background:var(--accent);border:1px solid var(--accent);color:var(--panel);border-radius:2px;padding:8px 12px;  font-family: "LINE Seed JP", sans-serif;
+  font-weight: 700;
+  font-style: normal;}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+h1{font-size:15px;margin:0 auto 0 0;line-height:0; font-family: "LINE Seed JP", sans-serif;
+  font-weight: 400;
+  font-style: normal;}
+h1 img{max-width:44vw;height:auto; margin-top: 7px; }
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.file:focus-within{outline:2px solid var(--text)}
+</style>
+<header>
+  <h1><!-- ロゴ -->
+  <img src="logo.png" alt="画像に文字を入れる" width="230" height="102"></h1>
+  <label class="file">画像を選ぶ<input type="file" id="file" accept="image/*"></label>
+  <button id="save" class="primary">PNGで保存</button>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;height:calc(100vh - 57px)}
+#stage{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;min-height:0;  font-family: "LINE Seed JP", sans-serif;
+  font-weight: 400;
+  font-style: normal;}
+#stage.over{outline:3px dashed var(--accent);outline-offset:-8px}
+canvas{max-width:100%;max-height:calc(100% - 28px);min-height:0;touch-action:none;border:1px solid var(--line)}
+#hint{color:var(--sub);font-size:12px;margin:8px 0 0}
+@media (max-width:760px){main{display:block;height:auto}#stage{position:sticky;top:0;z-index:2;background:var(--bg);height:45vh;padding:8px}}
+</style>
+<main>
+<section id="stage">
+  <canvas id="cv" width="1200" height="800" aria-label="編集中の画像"></canvas>
+  <p id="hint">文字はドラッグで移動できます。画像はここへのドロップでも読み込めます。</p>
+</section>
+
+<style>
+aside{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:12px 16px}
+fieldset{border:0;border-top:1px solid var(--line);margin:12px 0 0;padding:10px 0 0;min-width:0}
+legend{  font-family: "LINE Seed JP", sans-serif;
+  font-weight: 700;
+  font-style: normal;
+  font-size: 15px}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0;  font-family: "LINE Seed JP", sans-serif;
+  font-weight: 400;
+  font-style: normal;}
+.row>span:first-child{width:76px;flex:none;color:var(--sub)}
+.row input[type=range],.row select{flex:1.2;min-width:0}
+.row input[type=number]{width:78px;flex:none;padding:3px 6px;background:var(--panel);border:1px solid var(--line);border-radius:2px;text-align:right}
+textarea{width:100%;resize:vertical}
+input[type=color]{width:44px;height:30px;padding:0;border:1px solid var(--line);background:none}
+#layers{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+#layers button{max-width:140px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#layers button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+</style>
+<aside>
+  <div id="layers"></div>
+  <div class="row"><button id="add">文字を追加</button><button id="dup">複製</button><button id="del">削除</button><button id="reset">リセット</button></div>
+
+  <div id="controls">
+  <textarea id="text" rows="2" aria-label="文字の内容"></textarea>
+
+  <fieldset><legend>フォント</legend>
+    <label class="row"><span>書体</span><select id="font"></select></label>
+    <label class="row"><span>太さ</span><select id="weight"></select></label>
+    <label class="row"><span>斜体</span><input type="checkbox" id="italic"></label>
+  </fieldset>
+
+  <fieldset><legend>位置・大きさ</legend>
+    <label class="row"><span>大きさ</span><input type="range" id="size" min="8" max="400"></label>
+    <label class="row"><span>横位置 %</span><input type="range" id="x" min="0" max="100" step="0.5"></label>
+    <label class="row"><span>縦位置 %</span><input type="range" id="y" min="0" max="100" step="0.5"></label>
+    <label class="row"><span>回転</span><input type="range" id="rot" min="-180" max="180"></label>
+    <label class="row"><span>字間</span><input type="range" id="spacing" min="-20" max="100"></label>
+    <label class="row"><span>行間</span><input type="range" id="leading" min="0.8" max="2.5" step="0.05"></label>
+    <label class="row"><span>縦書き</span><input type="checkbox" id="vertical"></label>
+    <label class="row"><span>揃え</span><select id="align"><option value="left">左</option><option value="center">中央</option><option value="right">右</option></select></label>
+  </fieldset>
+
+  <fieldset><legend>色</legend>
+    <label class="row"><span>文字色</span><input type="color" id="color"></label>
+    <label class="row"><span>グラデ</span><input type="checkbox" id="grad"><input type="color" id="color2" aria-label="グラデーションの下の色"></label>
+    <label class="row"><span>不透明度</span><input type="range" id="alpha" min="0" max="100"></label>
+  </fieldset>
+
+  <fieldset><legend>装飾</legend>
+    <label class="row"><span>縁取り</span><input type="range" id="stroke" min="0" max="50"></label>
+    <label class="row"><span>縁の色</span><input type="color" id="strokeColor"></label>
+    <label class="row"><span>影</span><input type="checkbox" id="shadow"><input type="color" id="shadowColor" aria-label="影の色"></label>
+    <label class="row"><span>影ぼかし</span><input type="range" id="blur" min="0" max="80"></label>
+    <label class="row"><span>影のずれ</span><input type="range" id="offset" min="-50" max="50"></label>
+    <label class="row"><span>背景帯</span><input type="checkbox" id="box"><input type="color" id="boxColor" aria-label="背景帯の色"></label>
+    <label class="row"><span>帯の濃さ</span><input type="range" id="boxAlpha" min="0" max="100"></label>
+    <label class="row"><span>帯の余白</span><input type="range" id="pad" min="0" max="100"></label>
+    <label class="row"><span>角丸</span><input type="range" id="radius" min="0" max="100"></label>
+    <label class="row"><span>下線</span><input type="checkbox" id="underline"></label>
+    <label class="row"><span>打ち消し線</span><input type="checkbox" id="strike"></label>
+  </fieldset>
+  </div>
+</aside>
+</main>
+
+<style>
+dialog{max-width:92vw;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:3px;font-family: "LINE Seed JP", sans-serif;
+  font-weight: 400;
+  font-style: normal;}
+dialog img{display:block;max-width:100%;max-height:65vh;margin-bottom:10px}
+</style>
+<dialog id="dlg"><p>画像を右クリック（スマホは長押し）して保存してください。</p><img id="result" alt="完成した画像"><button id="close">閉じる</button></dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const ALL = [100,200,300,400,500,600,700,800,900];
+const FONTS = {
+  'Noto Sans JP':ALL, 'Noto Serif JP':ALL.slice(1), 'M PLUS Rounded 1c':[100,300,400,500,700,800,900],
+  'Zen Maru Gothic':[300,400,500,700,900], 'Shippori Mincho':[400,500,600,700,800], 'Kaisei Decol':[400,500,700],
+  'Klee One':[400,600], 'Yusei Magic':[400], 'Hachi Maru Pop':[400], 'DotGothic16':[400], 'Reggae One':[400],
+  'RocknRoll One':[400], 'Dela Gothic One':[400], 'Yuji Syuku':[400],
+  'Montserrat':ALL, 'Playfair Display':ALL.slice(3), 'Oswald':ALL.slice(1,7), 'Bebas Neue':[400],
+  'Pacifico':[400], 'Dancing Script':[400,500,600,700], 'Lobster':[400]
+};
+const WNAMES = {100:'Thin',200:'ExtraLight',300:'Light',400:'Regular',500:'Medium',600:'SemiBold',700:'Bold',800:'ExtraBold',900:'Black'};
+const KEYS = ['vertical','text','font','weight','italic','size','x','y','rot','spacing','leading','align','color','grad','color2','alpha','stroke','strokeColor','shadow','shadowColor','blur','offset','box','boxColor','boxAlpha','pad','radius','underline','strike'];
+const base = {vertical:false,text:'ここに文字',font:'Noto Sans JP',weight:700,italic:false,size:96,x:50,y:50,rot:0,spacing:0,leading:1.3,align:'center',color:'#ffffff',grad:false,color2:'#ffd43b',alpha:100,stroke:6,strokeColor:'#1f2430',shadow:false,shadowColor:'#000000',blur:12,offset:6,box:false,boxColor:'#000000',boxAlpha:50,pad:24,radius:12,underline:false,strike:false};
+let layers = [{...base}], sel = 0, img = null;
+let drag = null, hover = false;
+const cur = () => layers[sel];
+
+// 大きさ系の値は「長辺1200px」を基準にして、画像の解像度に合わせて拡大する
+const unit = () => Math.max(cv.width, cv.height) / 1200;
+
+function addSheet(family, weights){
+  return new Promise(resolve => {
+    const l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(family).replace(/%20/g,'+') +
+      (weights ? ':wght@' + weights.join(';') : '') + '&display=swap';
+    l.onload = () => resolve(true);
+    l.onerror = () => { l.remove(); resolve(false); };
+    document.head.appendChild(l);
+  });
+}
+const sheets = {};
+const useFont = name => sheets[name] ||= addSheet(name, FONTS[name]).then(ok => { if (!ok) delete sheets[name]; return ok; });
+
+const fontStr = (t, px) => `${t.italic?'italic ':''}${t.weight} ${px}px "${t.font}", sans-serif`;
+
+// 日本語フォントは使う文字の分だけ読み込まれるので、描画前に文字を指定して読み込む
+async function refresh(){
+  draw();
+  const jobs = layers.map(async t => {
+    await useFont(t.font);
+    await document.fonts.load(fontStr(t, 40), t.text || 'a');
+  });
+  await Promise.allSettled(jobs);
+  draw();
+}
+
+function rgba(hex, a){
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n>>16},${n>>8&255},${n&255},${a})`;
+}
+
+// 文字の配置を計算する。texts は文字を描く関数、rects は下線・打ち消し線
+function layoutHorizontal(c, t, px, sp){
+  const native = 'letterSpacing' in c;
+  if (native) c.letterSpacing = sp + 'px';
+  const lines = t.text.split('\n');
+  const widths = lines.map(s => native ? c.measureText(s).width - (s ? sp : 0)
+    : c.measureText(s).width + sp*Math.max([...s].length-1, 0));
+  const W = Math.max(...widths, px*.5), lh = px*t.leading, H = lh*(lines.length-1) + px*1.2;
+  const texts = [], rects = [], h = Math.max(px*.07, 1);
+  lines.forEach((s,i) => {
+    const w = widths[i], y = -lh*(lines.length-1)/2 + lh*i;
+    const x = t.align==='left' ? -W/2 : t.align==='right' ? W/2-w : -w/2;
+    texts.push(method => {
+      if (native || !sp) return c[method](s, x, y);
+      let cx = x;
+      for (const ch of s){ c[method](ch, cx, y); cx += c.measureText(ch).width + sp; }
+    });
+    if (t.underline) rects.push([x, y+px*.55-h/2, w, h]);
+    if (t.strike) rects.push([x, y-h/2, w, h]);
+  });
+  return {W, H, texts, rects};
+}
+
+const segmenter = window.Intl?.Segmenter ? new Intl.Segmenter('ja') : null;
+const chars = s => segmenter ? [...segmenter.segment(s)].map(g => g.segment) : [...s];
+const PUNCT = '、。，．';
+const SMALL = 'ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ';
+const MIRROR = 'ー〜～';                       // 回転して左右を反転する記号
+const TURN = '「」『』（）【】［］｛｝〈〉《》〔〕…‥―—–－＝：；';  // 回転する記号
+
+// 縦書き: 1文字ずつ上から下へ、行は右から左へ並べる
+function layoutVertical(c, t, px, sp){
+  if ('letterSpacing' in c) c.letterSpacing = '0px';
+  c.textAlign = 'center';
+  const cols = t.text.split('\n').map(line => chars(line).map(ch => {
+    const turn = TURN.includes(ch) || /^[\x20-\x7e]$/.test(ch);  // 半角英数字は横倒し
+    const mirror = MIRROR.includes(ch);
+    const adv = /^[\x20-\x7e]$/.test(ch) ? c.measureText(ch).width : px;
+    return {ch, turn, mirror, adv};
+  }));
+  const heights = cols.map(col => col.reduce((a,g) => a+g.adv, 0) + sp*Math.max(col.length-1, 0));
+  const lw = px*t.leading, W = lw*(cols.length-1) + px*1.2, H = Math.max(...heights, px*.5);
+  const texts = [], rects = [], h = Math.max(px*.07, 1);
+  cols.forEach((col,i) => {
+    const x = lw*(cols.length-1)/2 - lw*i, len = heights[i];
+    const top = t.align==='left' ? -H/2 : t.align==='right' ? H/2-len : -len/2;
+    let y = top;
+    for (const g of col){
+      const cy = y + g.adv/2;
+      texts.push(method => {
+        c.save();
+        let dx = 0, dy = 0;
+        if (PUNCT.includes(g.ch)){ dx = px*.6; dy = -px*.55; }
+        else if (SMALL.includes(g.ch)){ dx = px*.1; dy = -px*.1; }
+        c.translate(x+dx, cy+dy);
+        if (g.turn || g.mirror) c.rotate(Math.PI/2);
+        if (g.mirror) c.scale(1, -1);
+        c[method](g.ch, 0, 0);
+        c.restore();
+      });
+      y += g.adv + sp;
+    }
+    if (t.underline) rects.push([x+px*.55-h/2, top, h, len]);   // 縦書きでは右側の傍線
+    if (t.strike) rects.push([x-h/2, top, h, len]);
+  });
+  return {W, H, texts, rects};
+}
+
+function drawLayer(c, t){
+  const u = unit(), px = t.size*u, sp = t.spacing*u;
+  c.save();
+  c.font = fontStr(t, px);
+  c.textBaseline = 'middle';
+  c.textAlign = 'left';
+  c.lineJoin = 'round';
+  const native = 'letterSpacing' in c;
+  if (native) c.letterSpacing = sp + 'px';
+  const {W, H, texts, rects} = (t.vertical ? layoutVertical : layoutHorizontal)(c, t, px, sp);
+  t._w = W + (t.box ? t.pad*u*2 : 0); t._h = H + (t.box ? t.pad*u*2 : 0);
+  c.translate(cv.width*t.x/100, cv.height*t.y/100);
+  c.rotate(t.rot*Math.PI/180);
+  c.globalAlpha = t.alpha/100;
+
+  const shadowOn = () => {
+    c.shadowColor = rgba(t.shadowColor, .75); c.shadowBlur = t.blur*u;
+    c.shadowOffsetX = c.shadowOffsetY = t.offset*u;
+  };
+  const shadowOff = () => { c.shadowColor = 'transparent'; c.shadowBlur = c.shadowOffsetX = c.shadowOffsetY = 0; };
+
+  if (t.box){
+    if (t.shadow) shadowOn();
+    c.fillStyle = rgba(t.boxColor, t.boxAlpha/100);
+    c.beginPath();
+    const r = Math.min(t.radius*u, t._w/2, t._h/2);
+    c.roundRect ? c.roundRect(-t._w/2, -t._h/2, t._w, t._h, r) : c.rect(-t._w/2, -t._h/2, t._w, t._h);
+    c.fill();
+    shadowOff();
+  }
+
+  let fill = t.color;
+  if (t.grad){
+    fill = c.createLinearGradient(0, -H/2, 0, H/2);
+    fill.addColorStop(0, t.color); fill.addColorStop(1, t.color2);
+  }
+
+  // 1回目: 縁取り（影もここで付ける）、2回目: 塗り
+  if (t.stroke){
+    if (t.shadow && !t.box) shadowOn();
+    c.strokeStyle = t.strokeColor; c.lineWidth = t.stroke*u*2;
+    texts.forEach(draw => draw('strokeText'));
+    rects.forEach(r => c.strokeRect(...r));
+    shadowOff();
+  } else if (t.shadow && !t.box) shadowOn();
+  c.fillStyle = fill;
+  texts.forEach(draw => draw('fillText'));
+  rects.forEach(r => c.fillRect(...r));
+  c.restore();
+}
+
+function draw(showSel = true){
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  if (img) ctx.drawImage(img, 0, 0, cv.width, cv.height);
+  else {
+    ctx.fillStyle = '#8c8b83'; ctx.fillRect(0, 0, cv.width, cv.height);
+  }
+  layers.forEach(t => drawLayer(ctx, t));
+  const t = cur();
+  if (showSel && t){
+    ctx.save();
+    ctx.globalAlpha = hover || drag ? 1 : .3;
+    ctx.translate(cv.width*t.x/100, cv.height*t.y/100);
+    ctx.rotate(t.rot*Math.PI/180);
+    ctx.lineWidth = 2*unit(); ctx.setLineDash([8*unit(), 6*unit()]); ctx.strokeStyle = '#fff';
+    ctx.strokeRect(-t._w/2, -t._h/2, t._w, t._h);
+    ctx.lineDashOffset = 7*unit(); ctx.strokeStyle = '#000';
+    ctx.strokeRect(-t._w/2, -t._h/2, t._w, t._h);
+    ctx.restore();
+  }
+}
+
+function fillWeights(){
+  const t = cur(), list = FONTS[t.font] || [400];
+  if (!list.includes(+t.weight)) t.weight = list.reduce((a,b) => Math.abs(b-t.weight) < Math.abs(a-t.weight) ? b : a);
+  $('weight').replaceChildren(...list.map(w => new Option(`${w} ${WNAMES[w]}`, w)));
+  $('weight').value = t.weight;
+}
+function fillFonts(){
+  $('font').replaceChildren(...Object.keys(FONTS).map(n => new Option(n, n)));
+}
+// 各シークバーの横に数値入力欄を作る
+const nums = {};
+document.querySelectorAll('input[type=range]').forEach(r => {
+  const n = document.createElement('input');
+  n.type = 'number'; n.min = r.min; n.max = r.max; n.step = r.step || 1;
+  n.setAttribute('aria-label', r.parentElement.querySelector('span').textContent + 'の数値');
+  r.after(n); nums[r.id] = n;
+  const apply = v => { r.value = v; r.dispatchEvent(new Event('input')); };
+  // 入力途中の値（空欄や範囲外）は反映せず、確定時に範囲内へ直す
+  n.oninput = () => { const v = n.valueAsNumber; if (v >= +r.min && v <= +r.max) apply(v); };
+  n.onchange = () => { if (!Number.isNaN(n.valueAsNumber)) apply(n.valueAsNumber); n.value = r.value; };
+});
+const showValue = el => {
+  const n = nums[el.id];
+  if (n && (document.activeElement !== n)) n.value = el.value;
+};
+
+function alignLabels(){
+  const names = cur().vertical ? ['上','中央','下'] : ['左','中央','右'];
+  [...$('align').options].forEach((o,i) => o.textContent = names[i]);
+}
+function renderLayers(){
+  $('layers').replaceChildren(...layers.map((t,i) => {
+    const b = document.createElement('button');
+    b.textContent = t.text.split('\n')[0] || '（空）';
+    b.setAttribute('aria-pressed', i === sel);
+    b.onclick = () => { sel = i; syncUI(); refresh(); };
+    return b;
+  }));
+  $('controls').hidden = !cur();
+}
+function syncUI(){
+  renderLayers();
+  const t = cur(); if (!t) return;
+  fillWeights();
+  alignLabels();
+  for (const k of KEYS){
+    const el = $(k);
+    if (el.type === 'checkbox') el.checked = t[k]; else el.value = t[k];
+    showValue(el);
+  }
+}
+
+KEYS.forEach(k => $(k).addEventListener('input', e => {
+  const t = cur(), el = e.target;
+  t[k] = el.type === 'checkbox' ? el.checked : (el.type === 'range' || k === 'weight') ? +el.value : el.value;
+  showValue(el);
+  if (k === 'text') renderLayers();
+  if (k === 'font') fillWeights();
+  if (k === 'vertical') alignLabels();
+  ['text','font','weight','italic'].includes(k) ? refresh() : draw();
+}));
+
+$('add').onclick = () => { layers.push({...base, y: 70 - ((layers.length-1)*15)%60}); sel = layers.length-1; syncUI(); refresh(); };
+$('reset').onclick = () => { if (!cur()) return; layers[sel] = {...base, text: cur().text}; syncUI(); refresh(); };
+$('dup').onclick = () => { if (!cur()) return; layers.push({...cur(), y: Math.min(cur().y+8, 100)}); sel = layers.length-1; syncUI(); refresh(); };
+$('del').onclick = () => { if (!cur()) return; layers.splice(sel, 1); sel = Math.max(0, layers.length-1); syncUI(); draw(); };
+
+async function loadImage(file){
+  if (!file || !file.type.startsWith('image/')) return;
+  const url = URL.createObjectURL(file), i = new Image();
+  i.src = url;
+  try { await i.decode(); }
+  catch { $('hint').textContent = 'この画像は読み込めません。JPEGかPNGを試してください。'; return; }
+  finally { URL.revokeObjectURL(url); }
+  const k = Math.min(1, 4096/Math.max(i.naturalWidth, i.naturalHeight));
+  cv.width = Math.round(i.naturalWidth*k); cv.height = Math.round(i.naturalHeight*k);
+  img = i; draw();
+}
+$('file').onchange = e => loadImage(e.target.files[0]);
+const stage = $('stage');
+stage.ondragover = e => { e.preventDefault(); stage.classList.add('over'); };
+stage.ondragleave = () => stage.classList.remove('over');
+stage.ondrop = e => { e.preventDefault(); stage.classList.remove('over'); loadImage(e.dataTransfer.files[0]); };
+
+const point = e => {
+  const r = cv.getBoundingClientRect();
+  return [(e.clientX-r.left)*cv.width/r.width, (e.clientY-r.top)*cv.height/r.height];
+};
+// 指定した位置にある文字を、手前から順に探す
+function hit(px, py){
+  for (let i = layers.length-1; i >= 0; i--){
+    const t = layers[i], dx = px - cv.width*t.x/100, dy = py - cv.height*t.y/100, a = -t.rot*Math.PI/180;
+    const lx = dx*Math.cos(a) - dy*Math.sin(a), ly = dx*Math.sin(a) + dy*Math.cos(a);
+    if (Math.abs(lx) <= t._w/2 && Math.abs(ly) <= t._h/2) return {i, dx, dy};
+  }
+  return null;
+}
+function setHover(found){
+  cv.style.cursor = found ? 'move' : 'default';
+  const on = found?.i === sel;
+  if (on !== hover){ hover = on; draw(); }
+}
+cv.onpointerdown = e => {
+  const found = hit(...point(e));
+  if (!found) return;
+  sel = found.i; drag = [found.dx, found.dy]; cv.setPointerCapture(e.pointerId); syncUI(); draw();
+};
+cv.onpointermove = e => {
+  const [px, py] = point(e);
+  if (!drag) return setHover(hit(px, py));
+  const t = cur();
+  const clamp = v => Math.round(Math.min(100, Math.max(0, v))*2)/2;
+  t.x = clamp((px-drag[0])/cv.width*100); t.y = clamp((py-drag[1])/cv.height*100);
+  for (const k of ['x','y']){ $(k).value = t[k]; showValue($(k)); }
+  draw();
+};
+cv.onpointerup = cv.onpointercancel = e => {
+  drag = null;
+  // タッチ操作は指を離したら薄く戻す
+  hover = e.type === 'pointerup' && e.pointerType === 'mouse' && hit(...point(e))?.i === sel;
+  draw();
+};
+cv.onpointerleave = () => { if (!drag) setHover(null); };
+
+const downloads = window.claude?.use ? window.claude.use('downloads') : null;
+$('save').onclick = async () => {
+  await refresh();
+  draw(false);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+  draw();
+  const api = downloads && await downloads;
+  if (api){
+    try { await api.save({filename:'moji.png', data:blob}); return; }
+    catch (e) { /* 保存できないときは下の画面を表示 */ }
+  } else if (!window.claude?.use){
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'moji.png'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => { $('result').src = reader.result; $('dlg').showModal(); };
+  reader.readAsDataURL(blob);
+};
+$('close').onclick = () => $('dlg').close();
+
+function start(saved){
+  if (saved?.layers){ layers = saved.layers; sel = saved.sel || 0; }
+  layers = layers.map(t => ({...base, ...t, font: FONTS[t.font] ? t.font : base.font}));
+  fillFonts(); syncUI(); refresh();
+}
+window.claude?.hot?.snapshot?.(() => ({layers, sel}));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);
+</script>
+</body>
+</html>
