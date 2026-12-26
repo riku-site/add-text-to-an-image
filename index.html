@@ -1,34 +1,33 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" prefix="og: http://ogp.me/ns#">
 <head>
 <meta charset="utf-8">
 <title>画像に文字を入れる</title>
 <meta name="claude:search" content="画像をアップロードして太さ、大きさ、位置、色、縁取り、影、背景帯などを調整し、PNGで保存できるサイト。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+
+<link rel="icon" href="favicon.ico" id="favicon">
+<link rel="apple-touch-icon" sizes="128x128" href="siteicon.png">
+
+<meta name="twitter:card" content="summary_large_image" />
+<meta property="og:url" content="https://add-text-to-an-image.vercel.app" />
+<meta property="og:title" content="画像に文字を入れる" />
+<meta property="og:description" content="画像をアップロードして太さ、大きさ、位置、色、縁取り、影、背景帯などを調整し、PNGで保存できるサイト。" />
+<meta property="og:image" content="https://cdn.imagetourls.com/uploads/tyImg/19wdtJoR9.png" />
+
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@100;400;700;800&display=swap">
 <style>
 /* ===== 全体の色と基本設定 ===== */
 :root {
-  --bg: #e9e8e4;
-  --panel: #fbfbf9;
-  --text: #222;
-  --sub: #6b6a66;
-  --field: #FFF;
-  --accent: #222;
-  accent-color: #555;
-}
-
-@media (prefers-color-scheme:dark) {
-  :root {
-    --bg: #161616;
-    --panel: #222;
-    --text: #e6e5e1;
-    --sub: #9d9c97;
-    --field: #333;
-    --accent: #e6e5e1;
-    accent-color: #aaa;
-  }
+  color-scheme: dark;
+  --bg: #161616;
+  --panel: #222;
+  --text: #e6e5e1;
+  --sub: #9d9c97;
+  --field: #333;
+  --accent: #e6e5e1;
+  accent-color: #aaa;
 }
 
 * {
@@ -101,17 +100,19 @@ h1 {
 h1 img {
   max-width: 44vw;
   height: auto;
- margin-top: 5px;
+  margin-top: 5px;
 }
 
-.file input {
+.file input,
+.btn input {
   position: absolute;
   opacity: 0;
   width: 1px;
   height: 1px;
 }
 
-.file:focus-within {
+.file:focus-within,
+.btn:focus-within {
   outline: 2px solid var(--text);
 }
 
@@ -219,6 +220,21 @@ main {
 
 
 /* ===== 操作パネル ===== */
+.btn {
+  background: var(--field);
+  border-radius: 2px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+aside [hidden] {
+  display: none !important;
+}
+
+aside .row {
+  flex-wrap: wrap;
+}
+
 aside {
   background: var(--panel);
   overflow-y: auto;
@@ -331,8 +347,8 @@ dialog img {
 <header>
   <h1>
   <img src="logo.png" width="230" height="90"></h1>
-  <label class="file">画像を選ぶ<input type="file" id="file" accept="image/*"></label>
-  <button id="save" class="primary">PNGで保存</button>
+  <label class="file">背景画像を選ぶ<input type="file" id="file" accept="image/*"></label>
+  <button id="save" class="primary">保存</button>
 </header>
 
 <main>
@@ -341,17 +357,18 @@ dialog img {
     <canvas id="cv" width="1200" height="800" aria-label="編集中の画像"></canvas>
     <div id="nav" hidden><canvas id="mini" aria-label="拡大している場所"></canvas><div><span id="zoom"></span><button id="fit">全体表示</button></div></div>
   </div>
-  <p id="hint">文字はドラッグで移動可能 ピンチで拡大縮小（パソコンはCtrl+ホイール）</p>
+  <p id="hint">文字や画像はドラッグで移動 ピンチで拡大縮小(パソコンはCtrl+ホイール)</p>
 </section>
 
 <aside>
   <div id="layers"></div>
-  <div class="row"><button id="add">文字を追加</button><button id="dup">複製</button><button id="del">削除</button><button id="reset">リセット</button></div>
+  <div class="row"><button id="add">文字を追加</button><label class="btn">画像を重ねる<input type="file" id="overlay" accept="image/*" multiple></label></div>
+  <div class="row"><button id="dup">複製</button><button id="del">削除</button><button id="reset">リセット</button><button id="up">前面へ</button><button id="down">背面へ</button></div>
 
   <div id="controls">
-  <textarea id="text" rows="2" aria-label="文字の内容"></textarea>
+  <textarea class="t-only" id="text" rows="2" aria-label="文字の内容"></textarea>
 
-  <fieldset><legend>フォント</legend>
+  <fieldset class="t-only"><legend>フォント</legend>
     <label class="row"><span>書体</span><select id="font"></select></label>
     <label class="row"><span>太さ</span><select id="weight"></select></label>
     <label class="row"><span>斜体</span><input type="checkbox" id="italic"></label>
@@ -364,32 +381,32 @@ dialog img {
     <label class="row"><span>回転</span><input type="range" id="rot" min="-180" max="180"></label>
     <label class="row"><span>横幅</span><input type="range" id="sx" min="20" max="300"></label>
     <label class="row"><span>縦幅</span><input type="range" id="sy" min="20" max="300"></label>
-    <label class="row"><span>字間</span><input type="range" id="spacing" min="-20" max="100"></label>
-    <label class="row"><span>行間</span><input type="range" id="leading" min="0.8" max="2.5" step="0.05"></label>
-    <label class="row"><span>縦書き</span><input type="checkbox" id="vertical"></label>
-    <label class="row"><span>文字揃え</span><select id="align"><option value="left">左</option><option value="center">中央</option><option value="right">右</option></select></label>
+    <label class="row t-only"><span>字間</span><input type="range" id="spacing" min="-20" max="100"></label>
+    <label class="row t-only"><span>行間</span><input type="range" id="leading" min="0.8" max="2.5" step="0.05"></label>
+    <label class="row t-only"><span>縦書き</span><input type="checkbox" id="vertical"></label>
+    <label class="row t-only"><span>文字揃え</span><select id="align"><option value="left">左</option><option value="center">中央</option><option value="right">右</option></select></label>
   </fieldset>
 
-  <fieldset><legend>色</legend>
-    <label class="row"><span>文字色</span><input type="color" id="color"></label>
-    <label class="row"><span>グラデ</span><input type="checkbox" id="grad"><input type="color" id="color2" aria-label="グラデーションの終わりの色"></label>
-    <label class="row"><span>グラデ角度</span><input type="range" id="gradAngle" min="0" max="360"></label>
+  <fieldset><legend>色・透明度</legend>
+    <label class="row t-only"><span>文字色</span><input type="color" id="color"></label>
+    <label class="row t-only"><span>グラデ</span><input type="checkbox" id="grad"><input type="color" id="color2" aria-label="グラデーションの終わりの色"></label>
+    <label class="row t-only"><span>グラデ角度</span><input type="range" id="gradAngle" min="0" max="360"></label>
     <label class="row"><span>不透明度</span><input type="range" id="alpha" min="0" max="100"></label>
   </fieldset>
 
   <fieldset><legend>装飾</legend>
-    <label class="row"><span>縁取り</span><input type="range" id="stroke" min="0" max="50"></label>
-    <label class="row"><span>縁の色</span><input type="color" id="strokeColor"></label>
+    <label class="row t-only"><span>縁取り</span><input type="range" id="stroke" min="0" max="50"></label>
+    <label class="row t-only"><span>縁の色</span><input type="color" id="strokeColor"></label>
     <label class="row"><span>影</span><input type="checkbox" id="shadow"><input type="color" id="shadowColor" aria-label="影の色"></label>
     <label class="row"><span>影ぼかし</span><input type="range" id="blur" min="0" max="80"></label>
     <label class="row"><span>影の距離</span><input type="range" id="offset" min="0" max="100"></label>
     <label class="row"><span>影の角度</span><input type="range" id="shadowAngle" min="0" max="360"></label>
-    <label class="row"><span>背景帯</span><input type="checkbox" id="box"><input type="color" id="boxColor" aria-label="背景帯の色"></label>
-    <label class="row"><span>帯の濃さ</span><input type="range" id="boxAlpha" min="0" max="100"></label>
-    <label class="row"><span>帯の余白</span><input type="range" id="pad" min="0" max="100"></label>
-    <label class="row"><span>角丸</span><input type="range" id="radius" min="0" max="100"></label>
-    <label class="row"><span>下線</span><input type="checkbox" id="underline"></label>
-    <label class="row"><span>打ち消し線</span><input type="checkbox" id="strike"></label>
+    <label class="row t-only"><span>背景帯</span><input type="checkbox" id="box"><input type="color" id="boxColor" aria-label="背景帯の色"></label>
+    <label class="row t-only"><span>帯の濃さ</span><input type="range" id="boxAlpha" min="0" max="100"></label>
+    <label class="row t-only"><span>帯の余白</span><input type="range" id="pad" min="0" max="100"></label>
+    <label class="row t-only"><span>角丸</span><input type="range" id="radius" min="0" max="100"></label>
+    <label class="row t-only"><span>下線</span><input type="checkbox" id="underline"></label>
+    <label class="row t-only"><span>打ち消し線</span><input type="checkbox" id="strike"></label>
   </fieldset>
   </div>
 </aside>
@@ -417,6 +434,7 @@ let layers = [{...base}], sel = 0, img = null;
 let drag = null, hover = false, z = 1, tx = 0, ty = 0;
 const view = $('view'), stage = $('stage');
 const cur = () => layers[sel];
+const pictures = new Map();   // 重ねた画像の本体(id → Image)
 
 // 大きさ系の値は「長辺1200px」を基準にして、画像の解像度に合わせて拡大する
 const unit = () => Math.max(cv.width, cv.height) / 1200;
@@ -440,7 +458,7 @@ const fontStr = (t, px) => `${t.italic?'italic ':''}${t.weight} ${px}px "${t.fon
 // 日本語フォントは使う文字の分だけ読み込まれるので、描画前に文字を指定して読み込む
 async function refresh(){
   draw();
-  const jobs = layers.map(async t => {
+  const jobs = layers.filter(t => t.type !== 'image').map(async t => {
     await useFont(t.font);
     await document.fonts.load(fontStr(t, 40), t.text || 'a');
   });
@@ -521,7 +539,26 @@ function layoutVertical(c, t, px, sp){
   return {W, H, texts, rects};
 }
 
+function drawPicture(c, t){
+  const u = unit(), pic = pictures.get(t.id);
+  const w = t.size*u, h = w*pic.naturalHeight/pic.naturalWidth, sx = t.sx/100, sy = t.sy/100;
+  t._w = w*sx; t._h = h*sy;
+  c.save();
+  c.translate(cv.width*t.x/100, cv.height*t.y/100);
+  c.rotate(t.rot*Math.PI/180);
+  c.scale(sx, sy);
+  c.globalAlpha = t.alpha/100;
+  if (t.shadow){
+    const a = t.shadowAngle*Math.PI/180;
+    c.shadowColor = rgba(t.shadowColor, .75); c.shadowBlur = t.blur*u;
+    c.shadowOffsetX = Math.cos(a)*t.offset*u; c.shadowOffsetY = Math.sin(a)*t.offset*u;
+  }
+  c.drawImage(pic, -w/2, -h/2, w, h);
+  c.restore();
+}
+
 function drawLayer(c, t){
+  if (t.type === 'image') return drawPicture(c, t);
   const u = unit(), px = t.size*u, sp = t.spacing*u;
   c.save();
   c.font = fontStr(t, px);
@@ -643,8 +680,10 @@ function renderLayers(){
 function syncUI(){
   renderLayers();
   const t = cur(); if (!t) return;
-  fillWeights();
-  alignLabels();
+  const isImage = t.type === 'image';
+  document.querySelectorAll('.t-only').forEach(el => el.hidden = isImage);
+  $('size').max = nums.size.max = isImage ? 2400 : 400;
+  if (!isImage){ fillWeights(); alignLabels(); }
   for (const k of KEYS){
     const el = $(k);
     if (el.type === 'checkbox') el.checked = t[k]; else el.value = t[k];
@@ -663,17 +702,51 @@ KEYS.forEach(k => $(k).addEventListener('input', e => {
 }));
 
 $('add').onclick = () => { layers.push({...base, y: 70 - ((layers.length-1)*15)%60}); sel = layers.length-1; syncUI(); refresh(); };
-$('reset').onclick = () => { if (!cur()) return; layers[sel] = {...base, text: cur().text}; syncUI(); refresh(); };
+// 重ねる画像の初期状態。大きさは画像の幅の約4割(縦長は高さに合わせる)
+function pictureLayer(id, name){
+  const pic = pictures.get(id), r = pic.naturalWidth/pic.naturalHeight;
+  const fit = Math.min(cv.width*.4, cv.height*.6*r) / unit();
+  return {...base, type:'image', id, text:name, size: Math.round(Math.max(8, fit))};
+}
+let nextId = 0;
+async function decode(file){
+  if (!file || !file.type.startsWith('image/')) return null;
+  const url = URL.createObjectURL(file), i = new Image();
+  i.src = url;
+  try { await i.decode(); return i; }
+  catch { $('hint').textContent = 'この画像は読み込めません。JPEGかPNGを試してください。'; return null; }
+  finally { URL.revokeObjectURL(url); }
+}
+async function addPictures(files){
+  for (const file of files){
+    const i = await decode(file);
+    if (!i) continue;
+    const id = 'p' + (++nextId);
+    pictures.set(id, i);
+    layers.push(pictureLayer(id, file.name)); sel = layers.length-1;
+  }
+  syncUI(); draw();
+}
+$('overlay').onchange = e => { addPictures([...e.target.files]); e.target.value = ''; };
+function move(step){
+  const to = sel + step;
+  if (!cur() || to < 0 || to >= layers.length) return;
+  [layers[sel], layers[to]] = [layers[to], layers[sel]];
+  sel = to; syncUI(); draw();
+}
+$('up').onclick = () => move(1);
+$('down').onclick = () => move(-1);
+$('reset').onclick = () => {
+  const t = cur(); if (!t) return;
+  layers[sel] = t.type === 'image' ? pictureLayer(t.id, t.text) : {...base, text: t.text};
+  syncUI(); refresh();
+};
 $('dup').onclick = () => { if (!cur()) return; layers.push({...cur(), y: Math.min(cur().y+8, 100)}); sel = layers.length-1; syncUI(); refresh(); };
 $('del').onclick = () => { if (!cur()) return; layers.splice(sel, 1); sel = Math.max(0, layers.length-1); syncUI(); draw(); };
 
 async function loadImage(file){
-  if (!file || !file.type.startsWith('image/')) return;
-  const url = URL.createObjectURL(file), i = new Image();
-  i.src = url;
-  try { await i.decode(); }
-  catch { $('hint').textContent = 'この画像は読み込めません。JPEGかPNGを試してください。'; return; }
-  finally { URL.revokeObjectURL(url); }
+  const i = await decode(file);
+  if (!i) return;
   const k = Math.min(1, 4096/Math.max(i.naturalWidth, i.naturalHeight));
   cv.width = Math.round(i.naturalWidth*k); cv.height = Math.round(i.naturalHeight*k);
   img = i; resetZoom(); draw();
@@ -681,7 +754,12 @@ async function loadImage(file){
 $('file').onchange = e => loadImage(e.target.files[0]);
 stage.ondragover = e => { e.preventDefault(); stage.classList.add('over'); };
 stage.ondragleave = () => stage.classList.remove('over');
-stage.ondrop = e => { e.preventDefault(); stage.classList.remove('over'); loadImage(e.dataTransfer.files[0]); };
+stage.ondrop = async e => {
+  e.preventDefault(); stage.classList.remove('over');
+  const files = [...e.dataTransfer.files];
+  if (!img && files.length) await loadImage(files.shift());   // 背景がなければ1枚目を背景に
+  if (files.length) addPictures(files);
+};
 
 const point = e => {
   const r = cv.getBoundingClientRect();
@@ -708,9 +786,20 @@ function applyZoom(){
   const my = Math.max(0, (cv.offsetHeight*z - view.clientHeight)/2);
   tx = Math.min(mx, Math.max(-mx, tx)); ty = Math.min(my, Math.max(-my, ty));
   cv.style.transform = `translate(${tx}px,${ty}px) scale(${z})`;
-  $('nav').hidden = z <= 1;
   $('zoom').textContent = Math.round(z*100) + '%';
+  showNav();
+}
+let navTimer;
+function showNav(){
+  clearTimeout(navTimer);
+  $('nav').hidden = z <= 1;
   drawMini();
+  hideNavLater();
+}
+function hideNavLater(){
+  clearTimeout(navTimer);
+  // 指やマウスで操作している間は消さない
+  navTimer = setTimeout(() => { if (!pinch && !pan && !$('nav').matches(':hover')) $('nav').hidden = true; }, 1000);
 }
 // anchor の位置にある点が to に来るように倍率を変える
 function zoomTo(nz, anchor, to = anchor, fromZ = z, fx = tx, fy = ty){
@@ -739,6 +828,7 @@ function drawMini(){
 }
 const resetZoom = () => { z = 1; tx = ty = 0; applyZoom(); };
 $('fit').onclick = resetZoom;
+$('nav').onpointerleave = hideNavLater;
 new ResizeObserver(applyZoom).observe(view);
 
 const pointers = new Map();
@@ -782,8 +872,10 @@ view.onpointermove = e => {
 };
 view.onpointerup = view.onpointercancel = e => {
   if (!pointers.delete(e.pointerId)) return;
+  const zooming = pinch || pan;
   if (!pointers.size) pinch = null;
   drag = pan = null;
+  if (zooming && !pinch) hideNavLater();
   hover = e.type === 'pointerup' && e.pointerType === 'mouse' && hit(...point(e))?.i === sel;
   draw();
 };
@@ -842,7 +934,7 @@ $('close').onclick = () => $('dlg').close();
 
 function start(saved){
   if (saved?.layers){ layers = saved.layers; sel = saved.sel || 0; }
-  layers = layers.map(t => ({...base, ...t, font: FONTS[t.font] ? t.font : base.font}));
+  layers = layers.filter(t => t.type !== 'image' || pictures.has(t.id)).map(t => ({...base, ...t, font: FONTS[t.font] ? t.font : base.font}));
   fillFonts(); syncUI(); refresh();
 }
 window.claude?.hot?.snapshot?.(() => ({layers, sel}));
