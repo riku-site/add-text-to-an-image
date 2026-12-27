@@ -7,7 +7,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 
 <link rel="icon" href="favicon.ico" id="favicon">
-<link rel="apple-touch-icon" sizes="128x128" href="siteicon.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#222222">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="文字入れ">
 
 <meta name="twitter:card" content="summary_large_image" />
 <meta property="og:url" content="https://add-text-to-an-image.vercel.app" />
@@ -23,10 +27,10 @@
   color-scheme: dark;
   --bg: #161616;
   --panel: #222;
-  --text: #e6e5e1;
-  --sub: #9d9c97;
+  --text: #fff;
+  --sub: #fff;
   --field: #333;
-  --accent: #e6e5e1;
+  --accent: #fff;
   accent-color: #aaa;
 }
 
@@ -89,6 +93,9 @@ header {
   align-items: center;
   padding: 10px 16px;
   background: var(--panel);
+  position: relative;
+  z-index: 3;
+  box-shadow: 0 2px 12px #000;
 }
 
 h1 {
@@ -121,7 +128,21 @@ h1 img {
 main {
   display: grid;
   grid-template-columns: minmax(0,1fr) 340px;
-  height: calc(100vh - 57px);
+  grid-template-rows: minmax(0,1fr);
+}
+
+/* パソコン幅: ヘッダーを除いた残りの高さを、そのまま編集画面にする */
+@media (min-width:761px) {
+  body {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+  }
+  main {
+    flex: 1;
+    min-height: 0;
+  }
 }
 
 #stage {
@@ -179,16 +200,7 @@ main {
 
 #nav div {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-
-#nav button {
-  background: #fff;
-  color: #222;
-  padding: 0 6px;
-  font-size: 11px;
+  justify-content: flex-end;
 }
 
 @media (max-width:760px) {
@@ -206,7 +218,6 @@ main {
 @media (max-width:760px) {
   main {
     display: block;
-    height: auto;
   }
   #stage {
     position: sticky;
@@ -300,18 +311,18 @@ input[type=color] {
   color: #fff;
 }
 
-#dup,
-#del {
-  box-shadow: inset 0 0 0 1px #4c8dff;
+#dup {
+  box-shadow: inset 0 0 0 .5px #4c8dff;
 }
 
+#del,
 #reset {
-  box-shadow: inset 0 0 0 1px #ff5c5c;
+  box-shadow: inset 0 0 0 .5px #ff5c5c;
 }
 
 #up,
 #down {
-  box-shadow: inset 0 0 0 1px #ffd43b;
+  box-shadow: inset 0 0 0 .5px #ffd43b;
 }
 
 #dup,
@@ -441,14 +452,14 @@ dialog img {
   <h1><!-- 仮ロゴ: src を本番の画像に差し替えてください -->
   <img src="logo.png" alt="画像に文字を入れる" width="230" height="90"></h1>
   <label class="file">背景を選ぶ<input type="file" id="file" accept="image/*"></label>
-  <button id="save" class="primary">保存</button>
+  <button id="save" class="blue">保存</button>
 </header>
 
 <main>
 <section id="stage">
   <div id="view">
     <canvas id="cv" width="1200" height="800" aria-label="編集中の画像"></canvas>
-    <div id="nav" hidden><canvas id="mini" aria-label="拡大している場所"></canvas><div><span id="zoom"></span><button id="fit">全体表示</button></div></div>
+    <div id="nav" hidden><canvas id="mini" aria-label="拡大している場所"></canvas><div><span id="zoom"></span></div></div>
   </div>
   <p id="hint">文字や画像はドラッグで移動 ピンチで拡大縮小</p>
 </section>
@@ -905,7 +916,7 @@ function drawGuides(){
   const px = cv.width / (cv.getBoundingClientRect().width || cv.width);   // 画面上の1px
   ctx.save();
   ctx.setLineDash([6*px, 4*px]);
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5*px;
+  ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = px;
   ctx.beginPath();
   if (guide.x){ ctx.moveTo(cv.width/2, 0); ctx.lineTo(cv.width/2, cv.height); }
   if (guide.y){ ctx.moveTo(0, cv.height/2); ctx.lineTo(cv.width, cv.height/2); }
@@ -1216,7 +1227,6 @@ function drawMini(){
   c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.6)'; c.strokeRect(...box);   // 画面上では1px
 }
 const resetZoom = () => { z = 1; tx = ty = 0; applyZoom(); };
-$('fit').onclick = resetZoom;
 $('nav').onpointerleave = hideNavLater;
 new ResizeObserver(applyZoom).observe(view);
 
@@ -1331,6 +1341,10 @@ function start(saved){
   if (saved?.layers){ layers = saved.layers; sel = saved.sel || 0; }
   layers = layers.filter(t => t.type !== 'image' || pictures.has(t.id)).map(t => ({...base, ...t, font: FONTS[t.font] ? t.font : base.font}));
   fillFonts(); syncUI(); refresh(); loadPreviews();
+}
+// PWA: 一度開いたあとはオフラインでも使えるようにする
+if ('serviceWorker' in navigator && !window.claude && location.protocol.startsWith('http')){
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
 window.claude?.hot?.snapshot?.(() => ({layers, sel}));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);
