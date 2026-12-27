@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja" prefix="og: http://ogp.me/ns#">
+<html lang="ja">
 <head>
 <meta charset="utf-8">
 <title>画像に文字を入れる</title>
@@ -295,9 +295,77 @@ input[type=color] {
   background: none;
 }
 
-#add {
+.blue {
   background: #1f5fd0;
   color: #fff;
+}
+
+#dup,
+#del {
+  box-shadow: inset 0 0 0 1px #4c8dff;
+}
+
+#reset {
+  box-shadow: inset 0 0 0 1px #ff5c5c;
+}
+
+#up,
+#down {
+  box-shadow: inset 0 0 0 1px #ffd43b;
+}
+
+#dup,
+#del,
+#reset,
+#up,
+#down {
+  padding: 5px 8px;
+}
+
+aside #adds {
+  gap: 5px;
+  margin-top: 18px;
+}
+
+aside #shapes {
+  gap: 3px;
+  padding: 6px;
+  border: 1px solid #666;
+  border-radius: 2px;
+}
+
+#shapes button {
+  padding: 5px 10px;
+}
+
+aside #actions {
+  gap: 4px;
+  margin-bottom: 20px;
+}
+
+/* レイヤーにマウスを乗せたら少し白く */
+@media (hover: hover) {
+  #layers .layer:not(.selected):hover {
+    background: #4a4a4a;
+  }
+}
+
+#templates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+#templates button {
+  padding: 4px;
+  font-size: 11px;
+}
+
+#templates canvas {
+  display: block;
+  width: 100%;
+  background: #77756f;
 }
 
 .note {
@@ -308,21 +376,46 @@ input[type=color] {
 
 #layers {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 220px;
+  overflow-y: auto;
   margin-bottom: 8px;
 }
 
-#layers button {
-  max-width: 140px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+#layers .layer {
+  display: flex;
+  flex: none;
+  background: var(--field);
+  border-radius: 2px;
 }
 
-#layers button[aria-pressed=true] {
+#layers .grip {
+  padding: 6px 12px;
+  cursor: grab;
+  color: var(--sub);
+  touch-action: none;
+  user-select: none;
+}
+
+#layers .layer button {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  text-align: left;
+}
+
+#layers .layer.selected {
   background: var(--accent);
+}
+
+#layers .layer.selected button,
+#layers .layer.selected .grip {
   color: var(--panel);
+}
+
+#layers .layer.dragging {
+  opacity: .6;
 }
 
 
@@ -345,9 +438,9 @@ dialog img {
 </head>
 <body>
 <header>
-  <h1>
-  <img src="logo.png" width="230" height="90"></h1>
-  <label class="file">背景画像を選ぶ<input type="file" id="file" accept="image/*"></label>
+  <h1><!-- 仮ロゴ: src を本番の画像に差し替えてください -->
+  <img src="logo.png" alt="画像に文字を入れる" width="230" height="90"></h1>
+  <label class="file">背景を選ぶ<input type="file" id="file" accept="image/*"></label>
   <button id="save" class="primary">保存</button>
 </header>
 
@@ -357,18 +450,19 @@ dialog img {
     <canvas id="cv" width="1200" height="800" aria-label="編集中の画像"></canvas>
     <div id="nav" hidden><canvas id="mini" aria-label="拡大している場所"></canvas><div><span id="zoom"></span><button id="fit">全体表示</button></div></div>
   </div>
-  <p id="hint">文字や画像はドラッグで移動 ピンチで拡大縮小(パソコンはCtrl+ホイール)</p>
+  <p id="hint">文字や画像はドラッグで移動 ピンチで拡大縮小</p>
 </section>
 
 <aside>
-  <div id="layers"></div>
-  <div class="row"><button id="add">文字を追加</button><label class="btn">画像を重ねる<input type="file" id="overlay" accept="image/*" multiple></label></div>
-  <div class="row"><button id="dup">複製</button><button id="del">削除</button><button id="reset">リセット</button><button id="up">前面へ</button><button id="down">背面へ</button></div>
+  <div id="layers" aria-label="レイヤー（上が手前）"></div>
+  <div class="row" id="adds"><button id="add" class="blue">文字を追加</button><button id="addShape" class="blue" aria-expanded="false">図形を追加</button><label class="btn blue">画像を追加<input type="file" id="overlay" accept="image/*" multiple></label></div>
+  <div class="row" id="shapes" hidden><button data-shape="rect">四角形</button><button data-shape="line">線</button><button data-shape="circle">円</button><button data-shape="star">星</button><button data-shape="heart">ハート</button></div>
+  <div class="row" id="actions"><button id="dup">複製</button><button id="del">削除</button><button id="reset">リセット</button><button id="up">前面へ</button><button id="down">背面へ</button></div>
 
   <div id="controls">
-  <textarea class="t-only" id="text" rows="2" aria-label="文字の内容"></textarea>
+  <textarea data-for="text" id="text" rows="2" aria-label="文字の内容"></textarea>
 
-  <fieldset class="t-only"><legend>フォント</legend>
+  <fieldset data-for="text"><legend>フォント</legend>
     <label class="row"><span>書体</span><select id="font"></select></label>
     <label class="row"><span>太さ</span><select id="weight"></select></label>
     <label class="row"><span>斜体</span><input type="checkbox" id="italic"></label>
@@ -378,35 +472,64 @@ dialog img {
     <label class="row"><span>大きさ</span><input type="range" id="size" min="8" max="400"></label>
     <label class="row"><span>横位置</span><input type="range" id="x" min="0" max="100" step="0.5"></label>
     <label class="row"><span>縦位置</span><input type="range" id="y" min="0" max="100" step="0.5"></label>
-    <label class="row"><span>回転</span><input type="range" id="rot" min="-180" max="180"></label>
+    <label class="row"><span>回転 °</span><input type="range" id="rot" min="-180" max="180"></label>
     <label class="row"><span>横幅</span><input type="range" id="sx" min="20" max="300"></label>
-    <label class="row"><span>縦幅</span><input type="range" id="sy" min="20" max="300"></label>
-    <label class="row t-only"><span>字間</span><input type="range" id="spacing" min="-20" max="100"></label>
-    <label class="row t-only"><span>行間</span><input type="range" id="leading" min="0.8" max="2.5" step="0.05"></label>
-    <label class="row t-only"><span>縦書き</span><input type="checkbox" id="vertical"></label>
-    <label class="row t-only"><span>文字揃え</span><select id="align"><option value="left">左</option><option value="center">中央</option><option value="right">右</option></select></label>
+    <label class="row" data-for="text image rect circle star heart"><span>縦幅</span><input type="range" id="sy" min="20" max="300"></label>
+    <label class="row" data-for="image"><span>角丸 </span><input type="range" id="corner" min="0" max="100"></label>
+    <label class="row" data-for="line"><span>線の太さ</span><input type="range" id="lineW" min="1" max="100"></label>
+    <label class="row" data-for="text"><span>字間</span><input type="range" id="spacing" min="-20" max="100"></label>
+    <label class="row" data-for="text"><span>行間</span><input type="range" id="leading" min="0.8" max="2.5" step="0.05"></label>
+    <label class="row" data-for="text"><span>縦書き</span><input type="checkbox" id="vertical"></label>
+    <label class="row" data-for="text"><span>文字揃え</span><select id="align"><option value="left">左</option><option value="center">中央</option><option value="right">右</option></select></label>
   </fieldset>
 
   <fieldset><legend>色・透明度</legend>
-    <label class="row t-only"><span>文字色</span><input type="color" id="color"></label>
-    <label class="row t-only"><span>グラデ</span><input type="checkbox" id="grad"><input type="color" id="color2" aria-label="グラデーションの終わりの色"></label>
-    <label class="row t-only"><span>グラデ角度</span><input type="range" id="gradAngle" min="0" max="360"></label>
+    <label class="row" data-for="text shape"><span>色</span><input type="color" id="color"></label>
+    <label class="row" data-for="text shape"><span>グラデ</span><input type="checkbox" id="grad"><input type="color" id="color2" aria-label="グラデーションの終わりの色"></label>
+    <label class="row" data-for="text shape"><span>グラデ角度</span><input type="range" id="gradAngle" min="0" max="360"></label>
     <label class="row"><span>不透明度</span><input type="range" id="alpha" min="0" max="100"></label>
   </fieldset>
 
   <fieldset><legend>装飾</legend>
-    <label class="row t-only"><span>縁取り</span><input type="range" id="stroke" min="0" max="50"></label>
-    <label class="row t-only"><span>縁の色</span><input type="color" id="strokeColor"></label>
+    <label class="row" data-for="text shape"><span>縁取り</span><input type="range" id="stroke" min="0" max="50"></label>
+    <label class="row" data-for="text shape"><span>縁の色</span><input type="color" id="strokeColor"></label>
+    <label class="row" data-for="text shape"><span>外側の縁</span><input type="range" id="stroke2" min="0" max="50"></label>
+    <label class="row" data-for="text shape"><span>外側の色</span><input type="color" id="stroke2Color"></label>
     <label class="row"><span>影</span><input type="checkbox" id="shadow"><input type="color" id="shadowColor" aria-label="影の色"></label>
     <label class="row"><span>影ぼかし</span><input type="range" id="blur" min="0" max="80"></label>
     <label class="row"><span>影の距離</span><input type="range" id="offset" min="0" max="100"></label>
     <label class="row"><span>影の角度</span><input type="range" id="shadowAngle" min="0" max="360"></label>
-    <label class="row t-only"><span>背景帯</span><input type="checkbox" id="box"><input type="color" id="boxColor" aria-label="背景帯の色"></label>
-    <label class="row t-only"><span>帯の濃さ</span><input type="range" id="boxAlpha" min="0" max="100"></label>
-    <label class="row t-only"><span>帯の余白</span><input type="range" id="pad" min="0" max="100"></label>
-    <label class="row t-only"><span>角丸</span><input type="range" id="radius" min="0" max="100"></label>
-    <label class="row t-only"><span>下線</span><input type="checkbox" id="underline"></label>
-    <label class="row t-only"><span>打ち消し線</span><input type="checkbox" id="strike"></label>
+    <label class="row" data-for="text"><span>背景帯</span><input type="checkbox" id="box"><input type="color" id="boxColor" aria-label="背景帯の色"></label>
+    <label class="row" data-for="text"><span>帯の濃さ</span><input type="range" id="boxAlpha" min="0" max="100"></label>
+    <label class="row" data-for="text"><span>帯の横幅</span><input type="range" id="boxW" min="20" max="300"></label>
+    <label class="row" data-for="text"><span>帯の縦幅</span><input type="range" id="boxH" min="20" max="300"></label>
+    <label class="row" data-for="text"><span>帯の余白</span><input type="range" id="pad" min="0" max="100"></label>
+    <label class="row" data-for="text rect"><span>角丸</span><input type="range" id="radius" min="0" max="100"></label>
+    <label class="row" data-for="text"><span>下線</span><input type="checkbox" id="underline"></label>
+    <label class="row" data-for="text"><span>打ち消し線</span><input type="checkbox" id="strike"></label>
+  </fieldset>
+
+  <fieldset data-for="image"><legend>トリミング</legend>
+    <label class="row" data-for="image"><span>左を切る</span><input type="range" id="cl" min="0" max="90"></label>
+    <label class="row" data-for="image"><span>右を切る</span><input type="range" id="cr" min="0" max="90"></label>
+    <label class="row" data-for="image"><span>上を切る</span><input type="range" id="ct" min="0" max="90"></label>
+    <label class="row" data-for="image"><span>下を切る</span><input type="range" id="cb" min="0" max="90"></label>
+  </fieldset>
+
+  <fieldset data-for="image"><legend>明るさ・色調</legend>
+    <label class="row" data-for="image"><span>明るさ</span><input type="range" id="bright" min="0" max="200"></label>
+    <label class="row" data-for="image"><span>コントラスト</span><input type="range" id="contrast" min="0" max="200"></label>
+    <label class="row" data-for="image"><span>鮮やかさ</span><input type="range" id="sat" min="0" max="200"></label>
+    <label class="row" data-for="image"><span>色相</span><input type="range" id="hue" min="-180" max="180"></label>
+  </fieldset>
+
+  <fieldset data-for="image"><legend>モザイク・ぼかし</legend>
+    <label class="row" data-for="image"><span>モザイク</span><input type="range" id="mosaic" min="0" max="100"></label>
+    <label class="row" data-for="image"><span>ぼかし</span><input type="range" id="soft" min="0" max="100"></label>
+  </fieldset>
+
+  <fieldset data-for="text"><legend>文字デザインのテンプレート</legend>
+    <div id="templates"></div>
   </fieldset>
   </div>
 </aside>
@@ -428,9 +551,10 @@ const FONTS = {
   'Pacifico':[400], 'Dancing Script':[400,500,600,700], 'Lobster':[400]
 };
 const WNAMES = {100:'Thin',200:'ExtraLight',300:'Light',400:'Regular',500:'Medium',600:'SemiBold',700:'Bold',800:'ExtraBold',900:'Black'};
-const KEYS = ['sx','sy','gradAngle','shadowAngle','vertical','text','font','weight','italic','size','x','y','rot','spacing','leading','align','color','grad','color2','alpha','stroke','strokeColor','shadow','shadowColor','blur','offset','box','boxColor','boxAlpha','pad','radius','underline','strike'];
-const base = {sx:100,sy:100,gradAngle:90,shadowAngle:45,vertical:false,text:'ここに文字',font:'LINE Seed JP',weight:700,italic:false,size:96,x:50,y:50,rot:0,spacing:0,leading:1.3,align:'center',color:'#ffffff',grad:false,color2:'#ffd43b',alpha:100,stroke:6,strokeColor:'#1f2430',shadow:false,shadowColor:'#000000',blur:12,offset:8,box:false,boxColor:'#000000',boxAlpha:50,pad:24,radius:12,underline:false,strike:false};
+const KEYS = ['stroke2','stroke2Color','boxW','boxH','lineW','cl','cr','ct','cb','bright','sat','hue','mosaic','soft','contrast','corner','sx','sy','gradAngle','shadowAngle','vertical','text','font','weight','italic','size','x','y','rot','spacing','leading','align','color','grad','color2','alpha','stroke','strokeColor','shadow','shadowColor','blur','offset','box','boxColor','boxAlpha','pad','radius','underline','strike'];
+const base = {stroke2:0,stroke2Color:'#ffffff',boxW:100,boxH:100,lineW:16,cl:0,cr:0,ct:0,cb:0,bright:100,sat:100,hue:0,mosaic:0,soft:0,contrast:100,corner:0,sx:100,sy:100,gradAngle:90,shadowAngle:45,vertical:false,text:'ここに文字',font:'LINE Seed JP',weight:700,italic:false,size:96,x:50,y:50,rot:0,spacing:0,leading:1.3,align:'center',color:'#ffffff',grad:false,color2:'#ffd43b',alpha:100,stroke:6,strokeColor:'#1f2430',shadow:false,shadowColor:'#000000',blur:12,offset:8,box:false,boxColor:'#000000',boxAlpha:50,pad:24,radius:12,underline:false,strike:false};
 let layers = [{...base}], sel = 0, img = null;
+let guide = {x: false, y: false};
 let drag = null, hover = false, z = 1, tx = 0, ty = 0;
 const view = $('view'), stage = $('stage');
 const cur = () => layers[sel];
@@ -458,7 +582,7 @@ const fontStr = (t, px) => `${t.italic?'italic ':''}${t.weight} ${px}px "${t.fon
 // 日本語フォントは使う文字の分だけ読み込まれるので、描画前に文字を指定して読み込む
 async function refresh(){
   draw();
-  const jobs = layers.filter(t => t.type !== 'image').map(async t => {
+  const jobs = layers.filter(t => !t.type).map(async t => {
     await useFont(t.font);
     await document.fonts.load(fontStr(t, 40), t.text || 'a');
   });
@@ -539,26 +663,173 @@ function layoutVertical(c, t, px, sp){
   return {W, H, texts, rects};
 }
 
+const processed = new WeakMap();   // 加工した画像を覚えておく(設定が変わったときだけ作り直す)
+
+// 明るさ・鮮やかさ・色相を画素ごとに計算する(どのブラウザでも同じ結果になる)
+function adjustColor(d, t){
+  const ct = t.contrast/100, b = t.bright/100, k = t.sat/100, a = t.hue*Math.PI/180, cos = Math.cos(a), sin = Math.sin(a);
+  const L = [.213, .715, .072];
+  const hueSin = [[-.213,-.715,.928],[.143,.140,-.283],[-.787,.715,.072]];
+  const H = L.map((_,i) => L.map((l,j) => l + cos*((i===j) - l) + sin*hueSin[i][j]));
+  const S = L.map((_,i) => L.map((l,j) => l + k*((i===j) - l)));
+  const M = S.map(r => [0,1,2].map(j => b*(r[0]*H[0][j] + r[1]*H[1][j] + r[2]*H[2][j])));
+  for (let i = 0; i < d.length; i += 4){
+    const r = d[i], g = d[i+1], bl = d[i+2];
+    for (let n = 0; n < 3; n++) d[i+n] = (M[n][0]*r + M[n][1]*g + M[n][2]*bl - 128)*ct + 128;
+  }
+}
+// 透明部分がにじまないように、不透明度を掛けてから平均する
+function premultiply(d, back){
+  for (let i = 0; i < d.length; i += 4){
+    const k = back ? (d[i+3] ? 255/d[i+3] : 0) : d[i+3]/255;
+    d[i] *= k; d[i+1] *= k; d[i+2] *= k;
+  }
+}
+function boxBlur(d, w, h, r){
+  const line = (start, step, len) => {
+    const src = new Float32Array(len*4);
+    for (let i = 0; i < len; i++) for (let n = 0; n < 4; n++) src[i*4+n] = d[start+i*step+n];
+    for (let n = 0; n < 4; n++){
+      const at = i => src[Math.min(len-1, Math.max(0, i))*4+n];
+      let sum = 0;
+      for (let i = -r; i <= r; i++) sum += at(i);
+      for (let i = 0; i < len; i++){ d[start+i*step+n] = sum/(2*r+1); sum += at(i+r+1) - at(i-r); }
+    }
+  };
+  for (let pass = 0; pass < 3; pass++){
+    for (let y = 0; y < h; y++) line(y*w*4, 4, w);
+    for (let x = 0; x < w; x++) line(x*4, w*4, h);
+  }
+}
+function mosaic(d, w, h, size){
+  for (let y = 0; y < h; y += size) for (let x = 0; x < w; x += size){
+    const xe = Math.min(w, x+size), ye = Math.min(h, y+size), sum = [0,0,0,0];
+    for (let j = y; j < ye; j++) for (let i = x; i < xe; i++) for (let n = 0; n < 4; n++) sum[n] += d[(j*w+i)*4+n];
+    const count = (xe-x)*(ye-y);
+    for (let j = y; j < ye; j++) for (let i = x; i < xe; i++) for (let n = 0; n < 4; n++) d[(j*w+i)*4+n] = sum[n]/count;
+  }
+}
+// トリミング後の画像と、その元画像に対する割合を返す
+function prepare(t){
+  const pic = pictures.get(t.id);
+  const fw = Math.max(.05, 1-(t.cl+t.cr)/100), fh = Math.max(.05, 1-(t.ct+t.cb)/100);
+  const src = [pic.naturalWidth*Math.min(t.cl/100, 1-fw), pic.naturalHeight*Math.min(t.ct/100, 1-fh), pic.naturalWidth*fw, pic.naturalHeight*fh];
+  const colored = t.contrast !== 100 || t.bright !== 100 || t.sat !== 100 || t.hue !== 0;
+  if (!colored && !t.mosaic && !t.soft) return {source: pic, src, fw, fh};
+  const key = [t.contrast,t.cl,t.cr,t.ct,t.cb,t.bright,t.sat,t.hue,t.mosaic,t.soft,t.ax,t.ay,t.aw,t.ah].join();
+  let found = processed.get(t);
+  if (found?.key !== key){
+    const k = Math.min(1, 1600/Math.max(src[2], src[3]));
+    const work = document.createElement('canvas');
+    const w = work.width = Math.max(1, Math.round(src[2]*k)), h = work.height = Math.max(1, Math.round(src[3]*k));
+    const c = work.getContext('2d', {willReadFrequently:true});
+    c.drawImage(pic, ...src, 0, 0, w, h);
+    if (colored){ const data = c.getImageData(0, 0, w, h); adjustColor(data.data, t); c.putImageData(data, 0, 0); }
+    if (t.mosaic || t.soft){
+      const data = c.getImageData(0, 0, w, h), long = Math.max(w, h);
+      premultiply(data.data);
+      if (t.soft) boxBlur(data.data, w, h, Math.max(1, Math.round(t.soft*long/2500)));
+      if (t.mosaic) mosaic(data.data, w, h, Math.max(2, Math.round(t.mosaic*long/1000)));
+      premultiply(data.data, true);
+      c.putImageData(data, 0, 0);
+    }
+    found = {key, work};
+    processed.set(t, found);
+  }
+  return {source: found.work, src: [0, 0, found.work.width, found.work.height], fw, fh};
+}
+
+function setShadow(c, t){
+  const u = unit(), a = t.shadowAngle*Math.PI/180;
+  c.shadowColor = rgba(t.shadowColor, .75); c.shadowBlur = t.blur*u;
+  c.shadowOffsetX = Math.cos(a)*t.offset*u; c.shadowOffsetY = Math.sin(a)*t.offset*u;
+}
+const noShadow = c => { c.shadowColor = 'transparent'; c.shadowBlur = c.shadowOffsetX = c.shadowOffsetY = 0; };
+// 二重の縁取り: [太さ, 色] を外側から順に並べる
+const rings = t => [t.stroke2 ? [t.stroke + t.stroke2, t.stroke2Color] : null, t.stroke ? [t.stroke, t.strokeColor] : null].filter(Boolean);
+function paintStyle(c, t, W, H){
+  if (!t.grad) return t.color;
+  const a = t.gradAngle*Math.PI/180, dx = Math.cos(a), dy = Math.sin(a);
+  const half = Math.abs(dx)*W/2 + Math.abs(dy)*H/2;
+  const g = c.createLinearGradient(-dx*half, -dy*half, dx*half, dy*half);
+  g.addColorStop(0, t.color); g.addColorStop(1, t.color2);
+  return g;
+}
+
 function drawPicture(c, t){
-  const u = unit(), pic = pictures.get(t.id);
-  const w = t.size*u, h = w*pic.naturalHeight/pic.naturalWidth, sx = t.sx/100, sy = t.sy/100;
-  t._w = w*sx; t._h = h*sy;
+  const u = unit(), pic = pictures.get(t.id), {source, src, fw, fh} = prepare(t);
+  const full = t.size*u, w = full*fw, h = full*pic.naturalHeight/pic.naturalWidth*fh, sx = t.sx/100, sy = t.sy/100;
+  const dw = w*sx, dh = h*sy;
+  t._w = dw; t._h = dh;
   c.save();
   c.translate(cv.width*t.x/100, cv.height*t.y/100);
   c.rotate(t.rot*Math.PI/180);
-  c.scale(sx, sy);
   c.globalAlpha = t.alpha/100;
-  if (t.shadow){
-    const a = t.shadowAngle*Math.PI/180;
-    c.shadowColor = rgba(t.shadowColor, .75); c.shadowBlur = t.blur*u;
-    c.shadowOffsetX = Math.cos(a)*t.offset*u; c.shadowOffsetY = Math.sin(a)*t.offset*u;
+  if (t.shadow) setShadow(c, t);
+  if (t.corner) c.drawImage(rounded(source, src, dw, dh, t.corner), -dw/2, -dh/2, dw, dh);
+  else c.drawImage(source, ...src, -dw/2, -dh/2, dw, dh);
+  c.restore();
+}
+// 角を丸く切り抜いた画像を作る(影も丸い形に付く)。100%で短い辺が半円になる
+const mask = document.createElement('canvas');
+function rounded(source, src, dw, dh, corner){
+  const k = Math.min(1, 4096/Math.max(dw, dh));
+  mask.width = Math.max(1, Math.round(dw*k)); mask.height = Math.max(1, Math.round(dh*k));
+  const m = mask.getContext('2d'), r = Math.min(mask.width, mask.height)/2*corner/100;
+  m.beginPath();
+  m.roundRect ? m.roundRect(0, 0, mask.width, mask.height, r) : m.rect(0, 0, mask.width, mask.height);
+  m.clip();
+  m.drawImage(source, ...src, 0, 0, mask.width, mask.height);
+  return mask;
+}
+
+function shapePath(c, t, w, h){
+  c.beginPath();
+  if (t.shape === 'rect'){
+    const r = Math.min(t.radius*unit(), w/2, h/2);
+    c.roundRect ? c.roundRect(-w/2, -h/2, w, h, r) : c.rect(-w/2, -h/2, w, h);
+    return;   // 四角形はこれで閉じている(closePathを足すと角に点が出る)
+  } else if (t.shape === 'circle') c.ellipse(0, 0, w/2, h/2, 0, 0, Math.PI*2);
+  else if (t.shape === 'star'){
+    for (let i = 0; i < 10; i++){
+      const a = -Math.PI/2 + i*Math.PI/5, r = i % 2 ? .45 : 1;
+      c.lineTo(Math.cos(a)*r*w/2, Math.sin(a)*r*h/2);
+    }
+  } else if (t.shape === 'heart'){
+    c.moveTo(0, h*.5);
+    c.bezierCurveTo(-w*.65, h*.08, -w*.55, -h*.5, -w*.24, -h*.5);
+    c.bezierCurveTo(-w*.08, -h*.5, 0, -h*.38, 0, -h*.26);
+    c.bezierCurveTo(0, -h*.38, w*.08, -h*.5, w*.24, -h*.5);
+    c.bezierCurveTo(w*.55, -h*.5, w*.65, h*.08, 0, h*.5);
+  } else { c.moveTo(-w/2, 0); c.lineTo(w/2, 0); return; }
+  c.closePath();
+}
+function drawShape(c, t){
+  const u = unit(), line = t.shape === 'line';
+  const w = t.size*u*t.sx/100, h = line ? t.lineW*u : t.size*u*t.sy/100;
+  const outer = Math.max(0, ...rings(t).map(r => r[0]))*u*2;
+  t._w = line ? w + h + outer : w; t._h = line ? Math.max(h + outer, 30*u) : h;
+  c.save();
+  c.translate(cv.width*t.x/100, cv.height*t.y/100);
+  c.rotate(t.rot*Math.PI/180);
+  c.globalAlpha = t.alpha/100;
+  c.lineJoin = c.lineCap = 'round';
+  shapePath(c, t, w, h);
+  let first = true;   // 影はいちばん下に描くものだけに付ける
+  const shadow = () => { if (first && t.shadow) setShadow(c, t); else noShadow(c); first = false; };
+  for (const [size, color] of rings(t)){
+    shadow(); c.strokeStyle = color; c.lineWidth = size*u*2 + (line ? h : 0); c.stroke();
   }
-  c.drawImage(pic, -w/2, -h/2, w, h);
+  shadow();
+  const style = paintStyle(c, t, w, h);
+  if (line){ c.strokeStyle = style; c.lineWidth = h; c.stroke(); }
+  else { c.fillStyle = style; c.fill(); }
   c.restore();
 }
 
 function drawLayer(c, t){
   if (t.type === 'image') return drawPicture(c, t);
+  if (t.type === 'shape') return drawShape(c, t);
   const u = unit(), px = t.size*u, sp = t.spacing*u;
   c.save();
   c.font = fontStr(t, px);
@@ -569,19 +840,14 @@ function drawLayer(c, t){
   if (native) c.letterSpacing = sp + 'px';
   const {W, H, texts, rects} = (t.vertical ? layoutVertical : layoutHorizontal)(c, t, px, sp);
   const sx = t.sx/100, sy = t.sy/100;
-  const bw = W + (t.box ? t.pad*u*2 : 0), bh = H + (t.box ? t.pad*u*2 : 0);
-  t._w = bw*sx; t._h = bh*sy;   // 画面上の大きさ(当たり判定と選択枠に使う)
+  const bw = (W + t.pad*u*2)*t.boxW/100, bh = (H + t.pad*u*2)*t.boxH/100;
+  t._w = (t.box ? Math.max(W, bw) : W)*sx; t._h = (t.box ? Math.max(H, bh) : H)*sy;   // 画面上の大きさ(当たり判定と選択枠に使う)
   c.translate(cv.width*t.x/100, cv.height*t.y/100);
   c.rotate(t.rot*Math.PI/180);
   c.scale(sx, sy);
   c.globalAlpha = t.alpha/100;
 
-  const shadowOn = () => {
-    c.shadowColor = rgba(t.shadowColor, .75); c.shadowBlur = t.blur*u;
-    const a = t.shadowAngle*Math.PI/180;
-    c.shadowOffsetX = Math.cos(a)*t.offset*u; c.shadowOffsetY = Math.sin(a)*t.offset*u;
-  };
-  const shadowOff = () => { c.shadowColor = 'transparent'; c.shadowBlur = c.shadowOffsetX = c.shadowOffsetY = 0; };
+  const shadowOn = () => setShadow(c, t), shadowOff = () => noShadow(c);
 
   if (t.box){
     if (t.shadow) shadowOn();
@@ -593,22 +859,18 @@ function drawLayer(c, t){
     shadowOff();
   }
 
-  let fill = t.color;
-  if (t.grad){
-    const a = t.gradAngle*Math.PI/180, dx = Math.cos(a), dy = Math.sin(a);
-    const half = Math.abs(dx)*W/2 + Math.abs(dy)*H/2;
-    fill = c.createLinearGradient(-dx*half, -dy*half, dx*half, dy*half);
-    fill.addColorStop(0, t.color); fill.addColorStop(1, t.color2);
-  }
+  const fill = paintStyle(c, t, W, H);
 
-  // 1回目: 縁取り（影もここで付ける）、2回目: 塗り
-  if (t.stroke){
-    if (t.shadow && !t.box) shadowOn();
-    c.strokeStyle = t.strokeColor; c.lineWidth = t.stroke*u*2;
+  // 外側の縁 → 内側の縁 → 塗り の順に描く。影はいちばん下に付ける
+  let shadowed = t.box || !t.shadow;
+  const once = () => { if (shadowed) shadowOff(); else shadowOn(); shadowed = true; };
+  for (const [size, color] of rings(t)){
+    once();
+    c.strokeStyle = color; c.lineWidth = size*u*2;
     texts.forEach(draw => draw('strokeText'));
     rects.forEach(r => c.strokeRect(...r));
-    shadowOff();
-  } else if (t.shadow && !t.box) shadowOn();
+  }
+  once();
   c.fillStyle = fill;
   texts.forEach(draw => draw('fillText'));
   rects.forEach(r => c.fillRect(...r));
@@ -634,9 +896,22 @@ function draw(showSel = true){
     ctx.strokeRect(-t._w/2, -t._h/2, t._w, t._h);
     ctx.restore();
   }
+  if (showSel && drag) drawGuides();
   drawMini();
 }
 
+// 中央に吸着しているときの点線
+function drawGuides(){
+  const px = cv.width / (cv.getBoundingClientRect().width || cv.width);   // 画面上の1px
+  ctx.save();
+  ctx.setLineDash([6*px, 4*px]);
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5*px;
+  ctx.beginPath();
+  if (guide.x){ ctx.moveTo(cv.width/2, 0); ctx.lineTo(cv.width/2, cv.height); }
+  if (guide.y){ ctx.moveTo(0, cv.height/2); ctx.lineTo(cv.width, cv.height/2); }
+  ctx.stroke();
+  ctx.restore();
+}
 function fillWeights(){
   const t = cur(), list = FONTS[t.font] || [400];
   if (!list.includes(+t.weight)) t.weight = list.reduce((a,b) => Math.abs(b-t.weight) < Math.abs(a-t.weight) ? b : a);
@@ -668,22 +943,70 @@ function alignLabels(){
   [...$('align').options].forEach((o,i) => o.textContent = names[i]);
 }
 function renderLayers(){
+  // 一覧は上が手前(配列の後ろほど手前なので逆順に並べる)
   $('layers').replaceChildren(...layers.map((t,i) => {
-    const b = document.createElement('button');
+    const item = document.createElement('div'), grip = document.createElement('span'), b = document.createElement('button');
+    item.className = 'layer' + (i === sel ? ' selected' : '');
+    item.layer = t;
+    grip.className = 'grip'; grip.textContent = '≡'; grip.title = 'ドラッグで並べ替え';
     b.textContent = t.text.split('\n')[0] || '（空）';
     b.setAttribute('aria-pressed', i === sel);
-    b.onclick = () => { sel = i; syncUI(); refresh(); };
-    return b;
-  }));
+    b.onclick = () => { sel = layers.indexOf(t); syncUI(); refresh(); };
+    grip.onpointerdown = e => dragLayer(e, item);
+    item.append(grip, b);
+    return item;
+  }).reverse());
   $('controls').hidden = !cur();
 }
+function dragLayer(e, item){
+  e.preventDefault();
+  const list = $('layers'), selected = cur();
+  item.classList.add('dragging');
+  const onMove = ev => {
+    const box = list.getBoundingClientRect();
+    if (ev.clientY < box.top + 20) list.scrollTop -= 8;
+    if (ev.clientY > box.bottom - 20) list.scrollTop += 8;
+    const next = [...list.children].find(el => {
+      const r = el.getBoundingClientRect();
+      return el !== item && ev.clientY < r.top + r.height/2;
+    });
+    list.insertBefore(item, next || null);
+  };
+  const onUp = () => {
+    removeEventListener('pointermove', onMove);
+    removeEventListener('pointerup', onUp);
+    removeEventListener('pointercancel', onUp);
+    layers = [...list.children].map(el => el.layer).reverse();
+    sel = Math.max(0, layers.indexOf(selected));
+    syncUI(); draw();
+  };
+  addEventListener('pointermove', onMove);
+  addEventListener('pointerup', onUp);
+  addEventListener('pointercancel', onUp);
+}
+let shown = null, fade = null;   // 設定欄に表示中のレイヤーと、実行中のアニメーション
 function syncUI(){
   renderLayers();
+  const t = cur(), box = $('controls');
+  const changed = shown && t && t !== shown;
+  shown = t;
+  if (fade && !changed) return;   // 消えている途中なら、消え終わってから反映される
+  fade?.cancel(); fade = null; box.inert = false;
+  if (!changed || matchMedia('(prefers-reduced-motion:reduce)').matches) return showSettings();
+  box.inert = true;
+  fade = box.animate([{opacity: 1}, {opacity: 0}], {duration: 120, fill: 'forwards'});
+  fade.onfinish = () => {
+    showSettings();
+    fade.cancel(); fade = null; box.inert = false;
+    box.animate([{opacity: 0}, {opacity: 1}], {duration: 180});
+  };
+}
+function showSettings(){
   const t = cur(); if (!t) return;
-  const isImage = t.type === 'image';
-  document.querySelectorAll('.t-only').forEach(el => el.hidden = isImage);
-  $('size').max = nums.size.max = isImage ? 2400 : 400;
-  if (!isImage){ fillWeights(); alignLabels(); }
+  const kinds = t.type === 'shape' ? ['shape', t.shape] : [t.type || 'text'];
+  document.querySelectorAll('[data-for]').forEach(el => el.hidden = !el.dataset.for.split(' ').some(k => kinds.includes(k)));
+  $('size').max = nums.size.max = t.type === 'image' ? 2400 : t.type === 'shape' ? 1200 : 400;
+  if (!t.type){ fillWeights(); alignLabels(); }
   for (const k of KEYS){
     const el = $(k);
     if (el.type === 'checkbox') el.checked = t[k]; else el.value = t[k];
@@ -728,6 +1051,73 @@ async function addPictures(files){
   syncUI(); draw();
 }
 $('overlay').onchange = e => { addPictures([...e.target.files]); e.target.value = ''; };
+const SHAPES = {rect:'四角形', line:'線', circle:'円', star:'星', heart:'ハート'};
+const shapeLayer = shape => ({...base, type:'shape', shape, text:SHAPES[shape], size:240, stroke:0, color:'#ffd43b', color2:'#ff6b6b'});
+let shapesAnim = null;
+function toggleShapes(open){
+  const el = $('shapes'), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const hiddenState = {opacity: 0, transform: 'translateY(-6px)'}, shownState = {opacity: 1, transform: 'none'};
+  $('addShape').setAttribute('aria-expanded', open);
+  shapesAnim?.cancel(); shapesAnim = null;
+  el.inert = !open;   // 消えている途中は押せないようにする
+  if (open){
+    el.hidden = false;
+    if (!still) el.animate([hiddenState, shownState], {duration: 180, easing: 'ease-out'});
+  } else if (still || el.hidden) el.hidden = true;
+  else {
+    shapesAnim = el.animate([shownState, hiddenState], {duration: 150, easing: 'ease-in', fill: 'forwards'});
+    shapesAnim.onfinish = () => { el.hidden = true; shapesAnim.cancel(); shapesAnim = null; };
+  }
+}
+$('addShape').onclick = () => toggleShapes($('addShape').getAttribute('aria-expanded') !== 'true');
+$('shapes').onclick = e => {
+  const shape = e.target.dataset.shape;
+  if (!shape) return;
+  layers.push(shapeLayer(shape)); sel = layers.length-1;
+  toggleShapes(false); syncUI(); draw();
+};
+
+// 文字デザインのテンプレート(指定していない項目は初期値になる)
+const TEMPLATES = [
+  ['白フチ', {weight:800, color:'#222222', stroke:12, strokeColor:'#ffffff'}],
+  ['二重フチ', {weight:800, color:'#ffe14d', stroke:8, strokeColor:'#d6002a', stroke2:8, stroke2Color:'#ffffff'}],
+  ['ポップ', {font:'Dela Gothic One', weight:400, color:'#ff5fa2', stroke:8, strokeColor:'#ffffff', stroke2:5, stroke2Color:'#38b6ff'}],
+  ['ネオン', {font:'M PLUS Rounded 1c', weight:700, color:'#ffffff', stroke:2, strokeColor:'#7df9ff', shadow:true, shadowColor:'#00e5ff', blur:40, offset:0}],
+  ['金文字', {font:'Shippori Mincho', weight:800, color:'#fff3b0', grad:true, color2:'#b8860b', stroke:6, strokeColor:'#3b2a00', shadow:true}],
+  ['和風', {font:'Yuji Syuku', weight:400, color:'#111111', stroke:8, strokeColor:'#f7f1e1'}],
+  ['帯つき', {weight:700, stroke:0, box:true, boxColor:'#000000', boxAlpha:75, radius:0}],
+  ['立体影', {font:'Reggae One', weight:400, color:'#ffffff', stroke:6, strokeColor:'#222222', shadow:true, blur:0, offset:12}]
+];
+const KEEP = ['text','x','y','size','sx','sy','rot','vertical','align'];
+const previews = TEMPLATES.map(([name, style]) => {
+  const b = document.createElement('button'), m = document.createElement('canvas');
+  m.width = 240; m.height = 100;
+  b.append(m, name);
+  b.onclick = () => {
+    const t = cur();
+    layers[sel] = {...base, ...style, ...Object.fromEntries(KEEP.map(k => [k, t[k]]))};
+    syncUI(); refresh();
+  };
+  $('templates').append(b);
+  return {m, style};
+});
+function drawPreview({m, style}){
+  const c = m.getContext('2d'), u = unit(), k = .5;
+  const t = {...base, ...style, text:'文字Aa', x:0, y:0};
+  t.blur *= k/u; t.offset *= k/u;   // 影は拡大縮小の影響を受けないので、ここで合わせる
+  c.clearRect(0, 0, m.width, m.height);
+  c.save(); c.translate(m.width/2, m.height/2); c.scale(k/u, k/u);
+  drawLayer(c, t);
+  c.restore();
+}
+function loadPreviews(){
+  previews.forEach(async p => {
+    drawPreview(p);
+    const t = {...base, ...p.style};
+    try { await useFont(t.font); await document.fonts.load(fontStr(t, 40), '文字Aa'); } catch (e) {}
+    drawPreview(p);
+  });
+}
 function move(step){
   const to = sel + step;
   if (!cur() || to < 0 || to >= layers.length) return;
@@ -738,7 +1128,7 @@ $('up').onclick = () => move(1);
 $('down').onclick = () => move(-1);
 $('reset').onclick = () => {
   const t = cur(); if (!t) return;
-  layers[sel] = t.type === 'image' ? pictureLayer(t.id, t.text) : {...base, text: t.text};
+  layers[sel] = t.type === 'image' ? pictureLayer(t.id, t.text) : t.type === 'shape' ? shapeLayer(t.shape) : {...base, text: t.text};
   syncUI(); refresh();
 };
 $('dup').onclick = () => { if (!cur()) return; layers.push({...cur(), y: Math.min(cur().y+8, 100)}); sel = layers.length-1; syncUI(); refresh(); };
@@ -765,7 +1155,7 @@ const point = e => {
   const r = cv.getBoundingClientRect();
   return [(e.clientX-r.left)*cv.width/r.width, (e.clientY-r.top)*cv.height/r.height];
 };
-// 指定した位置にある文字を、手前から順に探す
+// 指定した位置にあるものを、手前から順に探す
 function hit(px, py){
   for (let i = layers.length-1; i >= 0; i--){
     const t = layers[i], dx = px - cv.width*t.x/100, dy = py - cv.height*t.y/100, a = -t.rot*Math.PI/180;
@@ -823,8 +1213,7 @@ function drawMini(){
   const left = Math.max(0, (-view.clientWidth/2 - tx)/w + .5), right = Math.min(1, (view.clientWidth/2 - tx)/w + .5);
   const top = Math.max(0, (-view.clientHeight/2 - ty)/h + .5), bottom = Math.min(1, (view.clientHeight/2 - ty)/h + .5);
   const box = [left*m.width, top*m.height, (right-left)*m.width, (bottom-top)*m.height];
-  c.lineWidth = 5; c.strokeStyle = '#000'; c.strokeRect(...box);
-  c.lineWidth = 2; c.strokeStyle = '#ffd400'; c.strokeRect(...box);
+  c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.6)'; c.strokeRect(...box);   // 画面上では1px
 }
 const resetZoom = () => { z = 1; tx = ty = 0; applyZoom(); };
 $('fit').onclick = resetZoom;
@@ -867,6 +1256,11 @@ view.onpointermove = e => {
   const [px, py] = point(e), t = cur();
   const clamp = v => Math.round(Math.min(100, Math.max(0, v))*2)/2;
   t.x = clamp((px-drag[0])/cv.width*100); t.y = clamp((py-drag[1])/cv.height*100);
+  // 画面上で中央から10px以内なら、ぴったり中央にそろえる
+  const r = cv.getBoundingClientRect();
+  guide = {x: Math.abs(t.x-50)*r.width/100 <= 10, y: Math.abs(t.y-50)*r.height/100 <= 10};
+  if (guide.x) t.x = 50;
+  if (guide.y) t.y = 50;
   for (const k of ['x','y']){ $(k).value = t[k]; showValue($(k)); }
   draw();
 };
@@ -875,6 +1269,7 @@ view.onpointerup = view.onpointercancel = e => {
   const zooming = pinch || pan;
   if (!pointers.size) pinch = null;
   drag = pan = null;
+  guide = {x: false, y: false};
   if (zooming && !pinch) hideNavLater();
   hover = e.type === 'pointerup' && e.pointerType === 'mouse' && hit(...point(e))?.i === sel;
   draw();
@@ -935,7 +1330,7 @@ $('close').onclick = () => $('dlg').close();
 function start(saved){
   if (saved?.layers){ layers = saved.layers; sel = saved.sel || 0; }
   layers = layers.filter(t => t.type !== 'image' || pictures.has(t.id)).map(t => ({...base, ...t, font: FONTS[t.font] ? t.font : base.font}));
-  fillFonts(); syncUI(); refresh();
+  fillFonts(); syncUI(); refresh(); loadPreviews();
 }
 window.claude?.hot?.snapshot?.(() => ({layers, sel}));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);
