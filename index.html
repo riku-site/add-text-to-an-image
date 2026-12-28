@@ -334,8 +334,11 @@ input[type=color] {
 }
 
 aside #adds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 5px;
   margin-top: 18px;
+  text-align: center;
 }
 
 aside #shapes {
@@ -439,11 +442,116 @@ dialog {
   border-radius: 3px;
 }
 
-dialog img {
+#dlg img {
   display: block;
   max-width: 100%;
   max-height: 65vh;
   margin-bottom: 10px;
+}
+
+
+/* ===== キャンバスの大きさ ===== */
+#sizebar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+#sizebar [hidden] {
+  display: none;
+}
+
+#sizebar input {
+  width: 72px;
+  padding: 3px 6px;
+  background: var(--field);
+  border: 0;
+  border-radius: 2px;
+}
+
+
+/* ===== 編集パネルの表示切り替え ===== */
+#panelBtn {
+  display: flex;
+  align-items: center;
+  padding: 6px 8px;
+}
+
+main.no-panel {
+  grid-template-columns: minmax(0,1fr);
+}
+
+main.no-panel aside {
+  display: none;
+}
+
+@media (max-width:760px) {
+  h1 img {
+    max-width: 38vw;
+  }
+  main.no-panel #stage {
+    height: 82vh;
+  }
+}
+
+
+/* ===== 素材 ===== */
+#assets {
+  width: min(720px, 94vw);
+  height: min(640px, 86vh);
+  padding: 12px;
+}
+
+#assets[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#assets::backdrop {
+  background: #000a;
+}
+
+#assets .bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+#assetQuery {
+  flex: 1;
+  min-width: 0;
+}
+
+#assets [aria-pressed=true] {
+  background: var(--accent);
+  color: var(--panel);
+}
+
+#assetGrid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  grid-auto-rows: 72px;
+  gap: 6px;
+}
+
+#assetGrid button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#assetGrid img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
 }
 </style>
 </head>
@@ -451,12 +559,18 @@ dialog img {
 <header>
   <h1><!-- 仮ロゴ: src を本番の画像に差し替えてください -->
   <img src="logo.png" alt="画像に文字を入れる" width="230" height="90"></h1>
+  <button id="panelBtn" aria-expanded="true" aria-label="編集パネルを隠す" title="編集パネルの表示・非表示"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="1.5"/><path d="M12.5 3v14"/></svg></button>
   <label class="file">背景を選ぶ<input type="file" id="file" accept="image/*"></label>
   <button id="save" class="blue">保存</button>
 </header>
 
 <main>
 <section id="stage">
+  <div id="sizebar">
+    <select id="preset" aria-label="キャンバスの大きさ"></select>
+    <span id="custom" hidden><input type="number" id="cw" min="100" max="4096" aria-label="幅(px)"> × <input type="number" id="ch" min="100" max="4096" aria-label="高さ(px)"></span>
+    <button id="unsetBg" hidden>背景画像を外す</button>
+  </div>
   <div id="view">
     <canvas id="cv" width="1200" height="800" aria-label="編集中の画像"></canvas>
     <div id="nav" hidden><canvas id="mini" aria-label="拡大している場所"></canvas><div><span id="zoom"></span></div></div>
@@ -466,7 +580,7 @@ dialog img {
 
 <aside>
   <div id="layers" aria-label="レイヤー（上が手前）"></div>
-  <div class="row" id="adds"><button id="add" class="blue">文字を追加</button><button id="addShape" class="blue" aria-expanded="false">図形を追加</button><label class="btn blue">画像を追加<input type="file" id="overlay" accept="image/*" multiple></label></div>
+  <div class="row" id="adds"><button id="add" class="blue">文字を追加</button><button id="addShape" class="blue" aria-expanded="false">図形を追加</button><label class="btn blue">画像を追加<input type="file" id="overlay" accept="image/*" multiple></label><button id="openAssets" class="blue">素材を追加</button></div>
   <div class="row" id="shapes" hidden><button data-shape="rect">四角形</button><button data-shape="line">線</button><button data-shape="circle">円</button><button data-shape="star">星</button><button data-shape="heart">ハート</button></div>
   <div class="row" id="actions"><button id="dup">複製</button><button id="del">削除</button><button id="reset">リセット</button><button id="up">前面へ</button><button id="down">背面へ</button></div>
 
@@ -495,7 +609,7 @@ dialog img {
   </fieldset>
 
   <fieldset><legend>色・透明度</legend>
-    <label class="row" data-for="text shape"><span>色</span><input type="color" id="color"></label>
+    <label class="row" data-for="text shape mono"><span>色</span><input type="color" id="color"></label>
     <label class="row" data-for="text shape"><span>グラデ</span><input type="checkbox" id="grad"><input type="color" id="color2" aria-label="グラデーションの終わりの色"></label>
     <label class="row" data-for="text shape"><span>グラデ角度</span><input type="range" id="gradAngle" min="0" max="360"></label>
     <label class="row"><span>不透明度</span><input type="range" id="alpha" min="0" max="100"></label>
@@ -547,6 +661,16 @@ dialog img {
 </main>
 
 <dialog id="dlg"><p>画像を右クリック（スマホは長押し）して保存してください。</p><img id="result" alt="完成した画像"><button id="close">閉じる</button></dialog>
+
+<dialog id="assets" aria-label="素材">
+  <form class="bar" id="assetForm"><input type="text" id="assetQuery" placeholder="英語で検索(例: cat)" aria-label="素材の検索"><button class="blue">検索</button><button type="button" id="assetClose">閉じる</button></form>
+  <div class="bar"><button type="button" id="kindColor" aria-pressed="true">カラー</button><button type="button" id="kindMono" aria-pressed="false">単色(色を変えられる)</button></div>
+  <div class="bar" id="assetTags"></div>
+  <p class="note" id="assetMsg" role="status"></p>
+  <div id="assetGrid"></div>
+  <button type="button" id="assetMore" hidden>もっと見る</button>
+  <p class="note">素材は Iconify から読み込みます(ネット接続が必要)。</p>
+</dialog>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -726,8 +850,8 @@ function prepare(t){
   const fw = Math.max(.05, 1-(t.cl+t.cr)/100), fh = Math.max(.05, 1-(t.ct+t.cb)/100);
   const src = [pic.naturalWidth*Math.min(t.cl/100, 1-fw), pic.naturalHeight*Math.min(t.ct/100, 1-fh), pic.naturalWidth*fw, pic.naturalHeight*fh];
   const colored = t.contrast !== 100 || t.bright !== 100 || t.sat !== 100 || t.hue !== 0;
-  if (!colored && !t.mosaic && !t.soft) return {source: pic, src, fw, fh};
-  const key = [t.contrast,t.cl,t.cr,t.ct,t.cb,t.bright,t.sat,t.hue,t.mosaic,t.soft,t.ax,t.ay,t.aw,t.ah].join();
+  if (!colored && !t.mosaic && !t.soft && !t.mono) return {source: pic, src, fw, fh};
+  const key = [t.mono && t.color,t.contrast,t.cl,t.cr,t.ct,t.cb,t.bright,t.sat,t.hue,t.mosaic,t.soft,t.ax,t.ay,t.aw,t.ah].join();
   let found = processed.get(t);
   if (found?.key !== key){
     const k = Math.min(1, 1600/Math.max(src[2], src[3]));
@@ -735,6 +859,11 @@ function prepare(t){
     const w = work.width = Math.max(1, Math.round(src[2]*k)), h = work.height = Math.max(1, Math.round(src[3]*k));
     const c = work.getContext('2d', {willReadFrequently:true});
     c.drawImage(pic, ...src, 0, 0, w, h);
+    if (t.mono){
+      c.globalCompositeOperation = 'source-in';
+      c.fillStyle = t.color; c.fillRect(0, 0, w, h);
+      c.globalCompositeOperation = 'source-over';
+    }
     if (colored){ const data = c.getImageData(0, 0, w, h); adjustColor(data.data, t); c.putImageData(data, 0, 0); }
     if (t.mosaic || t.soft){
       const data = c.getImageData(0, 0, w, h), long = Math.max(w, h);
@@ -890,7 +1019,10 @@ function drawLayer(c, t){
 
 function draw(showSel = true){
   ctx.clearRect(0, 0, cv.width, cv.height);
-  if (img) ctx.drawImage(img, 0, 0, cv.width, cv.height);
+  if (img){
+    const k = Math.max(cv.width/img.naturalWidth, cv.height/img.naturalHeight), w = img.naturalWidth*k, h = img.naturalHeight*k;
+    ctx.drawImage(img, (cv.width-w)/2, (cv.height-h)/2, w, h);
+  }
   else {
     ctx.fillStyle = '#8c8b83'; ctx.fillRect(0, 0, cv.width, cv.height);
   }
@@ -1014,7 +1146,7 @@ function syncUI(){
 }
 function showSettings(){
   const t = cur(); if (!t) return;
-  const kinds = t.type === 'shape' ? ['shape', t.shape] : [t.type || 'text'];
+  const kinds = t.type === 'shape' ? ['shape', t.shape] : t.mono ? ['image', 'mono'] : [t.type || 'text'];
   document.querySelectorAll('[data-for]').forEach(el => el.hidden = !el.dataset.for.split(' ').some(k => kinds.includes(k)));
   $('size').max = nums.size.max = t.type === 'image' ? 2400 : t.type === 'shape' ? 1200 : 400;
   if (!t.type){ fillWeights(); alignLabels(); }
@@ -1035,6 +1167,11 @@ KEYS.forEach(k => $(k).addEventListener('input', e => {
   ['text','font','weight','italic'].includes(k) ? refresh() : draw();
 }));
 
+$('panelBtn').onclick = () => {
+  const hidden = document.querySelector('main').classList.toggle('no-panel');
+  $('panelBtn').setAttribute('aria-expanded', !hidden);
+  $('panelBtn').setAttribute('aria-label', hidden ? '編集パネルを表示する' : '編集パネルを隠す');
+};
 $('add').onclick = () => { layers.push({...base, y: 70 - ((layers.length-1)*15)%60}); sel = layers.length-1; syncUI(); refresh(); };
 // 重ねる画像の初期状態。大きさは画像の幅の約4割(縦長は高さに合わせる)
 function pictureLayer(id, name){
@@ -1139,7 +1276,7 @@ $('up').onclick = () => move(1);
 $('down').onclick = () => move(-1);
 $('reset').onclick = () => {
   const t = cur(); if (!t) return;
-  layers[sel] = t.type === 'image' ? pictureLayer(t.id, t.text) : t.type === 'shape' ? shapeLayer(t.shape) : {...base, text: t.text};
+  layers[sel] = t.type === 'image' ? {...pictureLayer(t.id, t.text), mono: t.mono} : t.type === 'shape' ? shapeLayer(t.shape) : {...base, text: t.text};
   syncUI(); refresh();
 };
 $('dup').onclick = () => { if (!cur()) return; layers.push({...cur(), y: Math.min(cur().y+8, 100)}); sel = layers.length-1; syncUI(); refresh(); };
@@ -1149,9 +1286,51 @@ async function loadImage(file){
   const i = await decode(file);
   if (!i) return;
   const k = Math.min(1, 4096/Math.max(i.naturalWidth, i.naturalHeight));
-  cv.width = Math.round(i.naturalWidth*k); cv.height = Math.round(i.naturalHeight*k);
-  img = i; resetZoom(); draw();
+  img = i;
+  imageSize = [Math.round(i.naturalWidth*k), Math.round(i.naturalHeight*k)];
+  fillPresets('image');
+  setSize(...imageSize);
 }
+
+// ===== キャンバスの大きさ
+const PRESETS = [
+  ['default','標準', 1200, 800], ['youtube','YouTubeサムネイル', 1280, 720], ['square','正方形', 1080, 1080],
+  ['portrait','Instagram縦長', 1080, 1350], ['story','ストーリー・スマホ画面', 1080, 1920],
+  ['fhd','PC画面 フルHD', 1920, 1080], ['wqhd','PC画面 WQHD', 2560, 1440],
+  ['xheader','Xヘッダー', 1500, 500], ['a4','A4縦', 2480, 3508]
+];
+let imageSize = null;
+function fillPresets(value){
+  const list = PRESETS.map(([id,name,w,h]) => new Option(`${name} ${w}×${h}`, id));
+  if (imageSize) list.unshift(new Option(`画像のサイズ ${imageSize[0]}×${imageSize[1]}`, 'image'));
+  $('preset').replaceChildren(...list, new Option('サイズを指定', 'custom'));
+  $('preset').value = value;
+  $('custom').hidden = value !== 'custom';
+  $('unsetBg').hidden = !img;
+}
+function setSize(w, h){
+  cv.width = w; cv.height = h;
+  $('cw').value = w; $('ch').value = h;
+  resetZoom(); draw();
+}
+$('preset').onchange = e => {
+  const v = e.target.value;
+  $('custom').hidden = v !== 'custom';
+  if (v === 'image') return setSize(...imageSize);
+  const found = PRESETS.find(p => p[0] === v);
+  if (found) setSize(found[2], found[3]);
+};
+$('cw').onchange = $('ch').onchange = () => {
+  const fix = (el, now) => Math.round(Math.min(4096, Math.max(100, el.valueAsNumber || now)));
+  setSize(fix($('cw'), cv.width), fix($('ch'), cv.height));
+};
+$('unsetBg').onclick = () => {
+  img = imageSize = null; $('file').value = '';
+  const v = $('preset').value;
+  fillPresets(v === 'image' ? 'default' : v);
+  if (v === 'image') setSize(1200, 800); else draw();
+};
+fillPresets('default');
 $('file').onchange = e => loadImage(e.target.files[0]);
 stage.ondragover = e => { e.preventDefault(); stage.classList.add('over'); };
 stage.ondragleave = () => stage.classList.remove('over');
@@ -1299,6 +1478,78 @@ view.addEventListener('wheel', e => {
 let gz = 1;
 view.addEventListener('gesturestart', e => { e.preventDefault(); gz = z; });
 view.addEventListener('gesturechange', e => { e.preventDefault(); if (!pointers.size) zoomTo(gz*e.scale, fromCenter(e.clientX, e.clientY)); });
+
+// ===== 素材 (Iconify: 商用利用でき、クレジット表記がいらないライセンスのセットに絞る)
+const ICONIFY = 'https://api.iconify.design';
+const SETS = {color:'fluent-emoji-flat,noto,flat-color-icons', mono:'mdi,ph,tabler'};
+const TAGS = [['ハート','heart'],['星','star'],['矢印','arrow'],['吹き出し','speech'],['キラキラ','sparkle'],['花','flower'],['動物','face'],['猫','cat'],['食べ物','food'],['音楽','music'],['クリスマス','christmas'],['お祝い','party'],['天気','sun'],['乗り物','car']];
+let kind = 'color', word = '', limit = 60, request = 0;
+const iconUrl = (name, query) => {
+  const [set, icon] = name.split(':');
+  return `${ICONIFY}/${set}/${icon}.svg?${query}${kind === 'mono' ? '&color=%23ffffff' : ''}`;
+};
+const offlineMsg = () => window.claude?.use
+  ? 'この確認用の画面では素材を読み込めません。ダウンロードしたファイルや公開したサイトで使ってください。'
+  : '素材を読み込めませんでした。ネット接続を確認してください。';
+async function search(){
+  const id = ++request;
+  $('assetMsg').textContent = '読み込み中…';
+  $('assetMore').hidden = true;
+  try {
+    const res = await fetch(`${ICONIFY}/search?query=${encodeURIComponent(word)}&limit=${limit}&prefixes=${SETS[kind]}`);
+    if (!res.ok) throw new Error(res.status);
+    const {icons = []} = await res.json();
+    if (id !== request) return;
+    $('assetGrid').replaceChildren(...icons.map(name => {
+      const b = document.createElement('button'), m = document.createElement('img');
+      b.type = 'button'; b.title = name;
+      m.src = iconUrl(name, 'height=48'); m.alt = name.split(':')[1]; m.loading = 'lazy';
+      b.append(m);
+      b.onclick = () => addAsset(name);
+      return b;
+    }));
+    $('assetMsg').textContent = icons.length ? '' : '見つかりませんでした。別の英単語で試してください。';
+    $('assetMore').hidden = icons.length < limit || limit >= 960;
+  } catch (e) {
+    if (id !== request) return;
+    $('assetGrid').replaceChildren();
+    $('assetMsg').textContent = offlineMsg();
+  }
+}
+async function addAsset(name){
+  const mono = kind === 'mono';
+  $('assetMsg').textContent = '追加しています…';
+  try {
+    const res = await fetch(iconUrl(name, 'height=1024'));
+    if (!res.ok) throw new Error(res.status);
+    const picture = await decode(new Blob([await res.text()], {type:'image/svg+xml'}));
+    if (!picture) throw new Error('decode');
+    const id = 'p' + (++nextId);
+    pictures.set(id, picture);
+    layers.push({...pictureLayer(id, name.split(':')[1]), mono}); sel = layers.length-1;
+    $('assetMsg').textContent = '';
+    $('assets').close(); syncUI(); draw();
+  } catch (e) { $('assetMsg').textContent = offlineMsg(); }
+}
+function startSearch(q){ word = q; limit = 60; $('assetGrid').scrollTop = 0; search(); }
+$('openAssets').onclick = () => { $('assets').showModal(); if (!word) startSearch('heart'); };
+$('assetClose').onclick = () => $('assets').close();
+$('assetForm').onsubmit = e => { e.preventDefault(); const q = $('assetQuery').value.trim(); if (q) startSearch(q); };
+$('assetMore').onclick = () => { limit += 60; search(); };
+for (const [id, value] of [['kindColor','color'], ['kindMono','mono']]){
+  $(id).onclick = () => {
+    kind = value;
+    $('kindColor').setAttribute('aria-pressed', kind === 'color');
+    $('kindMono').setAttribute('aria-pressed', kind === 'mono');
+    startSearch(word || 'heart');
+  };
+}
+$('assetTags').replaceChildren(...TAGS.map(([label, q]) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = label;
+  b.onclick = () => { $('assetQuery').value = q; startSearch(q); };
+  return b;
+}));
 
 const downloads = window.claude?.use ? window.claude.use('downloads') : null;
 $('save').onclick = async () => {
